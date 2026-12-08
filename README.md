@@ -27,7 +27,20 @@ Requires Node ≥ 20 and pnpm 10. 需要 Node 20 以上和 pnpm 10。
 
 ## Status / 状态
 
-Scaffold only: `MapView` draws the offline basemap and simple circle-marker points. 目前只是脚手架：`MapView` 能画离线底图和简单的圆点标记。
+`MapView` draws the offline basemap, simple points, and an institution network as a flow map: two dark themes (hologram / nightfall), six palettes, and seven line styles — one animated (`pulse`, ported from ScholarNet v5) and six static styles designed for ScholarNet (`cartographic`, `needle`, `bundle`, `circuit`, `survey`, `tube`). Reduced motion is respected.
+
+`MapView` 能画离线底图、简单圆点，以及把机构网络画成流向图：两个深色主题（全息 / 夜幕）、六套配色、七种连线样式——一种动画样式（流光，移植自 ScholarNet v5）和六种为 ScholarNet 设计的静态样式（制图流向、渐变锥线、汇流束、电路走线、测绘线、立体管线）。尊重系统的“减少动态效果”设置。
+
+```ts
+import { MapView } from "superlight-map";
+import "superlight-map/style.css";
+
+const view = new MapView(el, { theme: "hologram", network, lineStyle: "cartographic", palette: "mint-sky" });
+view.setLineStyle("circuit");
+view.setTheme("nightfall");
+```
+
+Docs / 文档：[总览与分层](doc/架构-功能-实现/00-总览与分层.md) · [功能全貌](doc/架构-功能-实现/01-功能全貌.md) · [连线样式](doc/架构-功能-实现/连线样式.md) · [开发日志](doc/开发日志/)
 
 ## Agent rules and skills / 代理规则与技能
 

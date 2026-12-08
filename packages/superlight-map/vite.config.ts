@@ -19,5 +19,6 @@ export default defineConfig({
     environment: "jsdom",
     restoreMocks: true,
     css: true,
+    setupFiles: ["tests/setup.ts"],
   },
 });

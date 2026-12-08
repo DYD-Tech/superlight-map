@@ -13,3 +13,66 @@
   color: #475569;
   font-size: 11px;
 }
+
+/* Dark themes (hologram / nightfall): quiet attribution and popups. */
+.slm-map--dark .leaflet-control-attribution {
+  background: rgba(6, 12, 20, 0.72) !important;
+  color: rgba(205, 225, 245, 0.7);
+}
+.slm-map--dark .leaflet-control-attribution a { color: rgba(205, 225, 245, 0.85); }
+.slm-map--dark .leaflet-bar a {
+  background: rgba(10, 20, 32, 0.9);
+  color: #cfe6ff;
+  border-color: rgba(150, 200, 255, 0.18);
+}
+.slm-map--dark .leaflet-popup-content-wrapper,
+.slm-map--dark .leaflet-popup-tip {
+  background: rgba(8, 16, 26, 0.95);
+  color: #e3f1ff;
+  box-shadow: 0 0 0 1px rgba(150, 210, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.slm-map--dark .leaflet-popup-content ul { margin: 6px 0 0; padding-left: 16px; font-size: 12px; opacity: 0.85; }
+
+/* Corner vignette over the basemap, under the flow canvas. */
+.slm-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+}
+
+/* Flow canvases (links, markers, labels; optional motion layer on top). */
+.slm-flow { position: absolute; left: 0; top: 0; pointer-events: none; }
+.slm-flow--motion { z-index: 1; }
+.slm-map--link-hover, .slm-map--link-hover .leaflet-interactive { cursor: pointer; }
+
+/* Institutions are painted on the canvas; the DOM marker is a keyboard and
+   hover target that only shows a focus ring. */
+.slm-node-wrap { background: none !important; border: 0 !important; }
+.slm-node-hit {
+  position: relative;
+  display: block;
+  width: calc(var(--box) * 2);
+  height: calc(var(--box) * 2);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.slm-node-hit::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--r) * 2 + 8px);
+  height: calc(var(--r) * 2 + 8px);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.8);
+  border: 1.5px solid currentColor;
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.leaflet-marker-icon:focus-visible { outline: none; }
+.leaflet-marker-icon:focus-visible .slm-node-hit::before { opacity: 0.9; transform: translate(-50%, -50%) scale(1); }
+@media (prefers-reduced-motion: reduce) {
+  .slm-node-hit::before { transition: none; }
+}

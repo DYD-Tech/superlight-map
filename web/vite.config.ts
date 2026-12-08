@@ -12,5 +12,6 @@ export default defineConfig({
     restoreMocks: true,
     unstubEnvs: true,
     include: ["tests/**/*.test.ts"],
+    setupFiles: ["tests/setup.ts"],
   },
 });
