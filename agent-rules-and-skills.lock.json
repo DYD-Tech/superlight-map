@@ -1,0 +1,562 @@
+{
+  "schema_version": 1,
+  "registry": {
+    "url": "https://github.com/DYD-Tech/agent-rules-and-skills",
+    "commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+    "version": "0.4.0"
+  },
+  "scope": "project",
+  "language_policy": {
+    "active_locale": "zh-CN",
+    "reason": "The user asked for both the Chinese and English versions. The upstream catalog installs one language per module and the skill IDs/names collide, so Chinese (the user's preferred language) is the active, loaded version.",
+    "inactive_locale": "en",
+    "inactive_location": ".agent-rules/locales/en/{rules,skills}/",
+    "inactive_location_reason": "Placed under .agent-rules/, which is not a skill discovery directory for Codex, Cursor, Claude Code, Copilot or OpenCode (.agents/skills, .cursor/skills, .claude/skills, .github/skills, .opencode/skills per adapters/README.md and the communication-skills install guide), and not referenced by the AGENTS.md managed block. This avoids loading the same skill ID twice."
+  },
+  "modules": [
+    {
+      "id": "development",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "locale": "zh-CN",
+      "source_paths": [
+        "rules/中文/development.md"
+      ],
+      "additional_locales": [
+        {
+          "locale": "en",
+          "source_paths": [
+            "rules/English/development.md"
+          ],
+          "installed_under": ".agent-rules/locales/en/",
+          "active": false
+        }
+      ]
+    },
+    {
+      "id": "project-structure",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "locale": "zh-CN",
+      "source_paths": [
+        "rules/中文/project-structure.md",
+        "skills/中文/project-structure"
+      ],
+      "additional_locales": [
+        {
+          "locale": "en",
+          "source_paths": [
+            "rules/English/project-structure.md",
+            "skills/English/project-structure"
+          ],
+          "installed_under": ".agent-rules/locales/en/",
+          "active": false
+        }
+      ]
+    },
+    {
+      "id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "locale": "zh-CN",
+      "source_paths": [
+        "rules/中文/architecture-features-implementation.md",
+        "skills/中文/architecture-features-implementation"
+      ],
+      "additional_locales": [
+        {
+          "locale": "en",
+          "source_paths": [
+            "rules/English/architecture-features-implementation.md",
+            "skills/English/architecture-features-implementation"
+          ],
+          "installed_under": ".agent-rules/locales/en/",
+          "active": false
+        }
+      ]
+    },
+    {
+      "id": "development-log",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "locale": "zh-CN",
+      "source_paths": [
+        "rules/中文/development-log.md",
+        "skills/中文/development-log"
+      ],
+      "additional_locales": [
+        {
+          "locale": "en",
+          "source_paths": [
+            "rules/English/development-log.md",
+            "skills/English/development-log"
+          ],
+          "installed_under": ".agent-rules/locales/en/",
+          "active": false
+        }
+      ]
+    },
+    {
+      "id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "locale": "zh-CN",
+      "source_paths": [
+        "rules/中文/clear-communication.md",
+        "skills/中文/clear-communication"
+      ],
+      "version_policy": "track-branch",
+      "requested_ref": "refs/heads/main",
+      "resolved_at": "2026-12-08T06:10:54Z",
+      "additional_locales": [
+        {
+          "locale": "en",
+          "source_paths": [
+            "rules/English/clear-communication.md",
+            "skills/clear-communication"
+          ],
+          "installed_under": ".agent-rules/locales/en/",
+          "active": false
+        }
+      ],
+      "resolved_at_note": "UTC time when git ls-remote resolved refs/heads/main of DYD-Tech/communication-skills to this commit."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".agent-rules/agent-rules-and-skills/development.md",
+      "sha256": "ab84ae7ff5d23bc0fd334aacce7c0008b0171edf5ec0ab13a11e90a5eff46bb7",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "development",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "rules/中文/development.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agent-rules/agent-rules-and-skills/project-structure.md",
+      "sha256": "1fe2552a3452dbd9fad7bc01932c880ca7640fe490a2eb83cc9b0ec78a59143d",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "project-structure",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "rules/中文/project-structure.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agent-rules/agent-rules-and-skills/architecture-features-implementation.md",
+      "sha256": "9213db1f2db443f79178f2dd5e72e46f5456313858dc6e4b87e53bf17edfeb79",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "rules/中文/architecture-features-implementation.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agent-rules/agent-rules-and-skills/development-log.md",
+      "sha256": "fe8806aaecbc4a1c97393dd3301aab8d1f7ce0737fbe267bd1a224a0825b522e",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "development-log",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "rules/中文/development-log.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agent-rules/agent-rules-and-skills/clear-communication.md",
+      "sha256": "875b572e9c938a0f4b4208e625584eb4d4b37bb8cb77d216a3f234ca6e177390",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "rules/中文/clear-communication.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/project-structure/SKILL.md",
+      "sha256": "fc162e3587494c4aeba17af53c20edd80bf298fe985a33b5896054dd00f94fe1",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "project-structure",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/中文/project-structure/SKILL.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/architecture-features-implementation/SKILL.md",
+      "sha256": "f0da0884902ad645e3a54130fc04bd8e6297b44e7461d08463cf0dcf3631ca6e",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/中文/architecture-features-implementation/SKILL.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/architecture-features-implementation/agents/openai.yaml",
+      "sha256": "085f017d0c62e4eec19b4075e976f95835dd90a5226ae514033945da948e2d80",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/中文/architecture-features-implementation/agents/openai.yaml",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/architecture-features-implementation/references/document-shapes.md",
+      "sha256": "ac2f0570b4e840b2f22a3d595db3072298c5287320f783769db53f1279524d6d",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/中文/architecture-features-implementation/references/document-shapes.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/architecture-features-implementation/references/initial-documentation.md",
+      "sha256": "a37f7e14654c70304651d575d8255490d4ccfd2212e5082838588333cb08fd75",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/中文/architecture-features-implementation/references/initial-documentation.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/development-log/SKILL.md",
+      "sha256": "305e2940610f3d0a57dd0c1d1e5f350e3b7e3a66138871a3c0ae0bb6ea6ffa92",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "development-log",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/中文/development-log/SKILL.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/clear-communication/SKILL.md",
+      "sha256": "b6c559f2cc98f9a0438eca2143d48d99eb1af11b4df6ea562768159cb5679ef3",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/中文/clear-communication/SKILL.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/clear-communication/agents/openai.yaml",
+      "sha256": "8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/中文/clear-communication/agents/openai.yaml",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/clear-communication/references/document-revision.md",
+      "sha256": "a554189ae1581927ef9d9e235107717942946a2d48525ea0631a16f95f225f2e",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/中文/clear-communication/references/document-revision.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/clear-communication/references/examples.en.md",
+      "sha256": "5ea4b26e70f0350c5d2df548a15b442c7af8548160fa14a415b1b135f3febd61",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/中文/clear-communication/references/examples.en.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agents/skills/clear-communication/references/examples.md",
+      "sha256": "c84194750ebbb87fa3bb79a2fd726700772dab2dcd526b415fef26a05acba1b5",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/中文/clear-communication/references/examples.md",
+      "locale": "zh-CN",
+      "active": true
+    },
+    {
+      "path": ".agent-rules/locales/en/rules/development.md",
+      "sha256": "6b135ca76b2bdd759244db737bbc398667c5d5a858653f42b0390629a104ebc3",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "development",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "rules/English/development.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/rules/project-structure.md",
+      "sha256": "3a12175256065416b8c8104434c24247ce8db7224a8dcd5c8121813a9eb05dd2",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "project-structure",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "rules/English/project-structure.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/rules/architecture-features-implementation.md",
+      "sha256": "bfa2a0be9796ad1f938f65063c41d90bb556b07f15de362af5f78f47851ddde0",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "rules/English/architecture-features-implementation.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/rules/development-log.md",
+      "sha256": "2feab300df0a6ffc403605570e91ef7c3a6db2b8216a2971e298f9428d751aaa",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "development-log",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "rules/English/development-log.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/rules/clear-communication.md",
+      "sha256": "13c75110218e63dff5b510b2c713ae8096a6629c85274ce088b1ae797a2f4c3c",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "rules/English/clear-communication.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/project-structure/SKILL.md",
+      "sha256": "866b36fb3c6f6031b8f92049ec6364ec8fd9dc7092877af6ff0f9074719db7ce",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "project-structure",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/English/project-structure/SKILL.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/architecture-features-implementation/SKILL.md",
+      "sha256": "e99f16743b6f9679cc2ec4cf6a915340cbb8875fa0af4c5b6ab04fecebfb5e19",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/English/architecture-features-implementation/SKILL.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/architecture-features-implementation/agents/openai.yaml",
+      "sha256": "c0469d45c53ad601822c35e90d1dfe30c8880e6951d2570bed6145fea7dd0ae7",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/English/architecture-features-implementation/agents/openai.yaml",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/architecture-features-implementation/references/document-shapes.md",
+      "sha256": "e1a0ab67c11c81c96fc6ef4c1435cc6ac769bbd548a83ca7323021eaca2a1295",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/English/architecture-features-implementation/references/document-shapes.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/architecture-features-implementation/references/initial-documentation.md",
+      "sha256": "93cad3878e3e2760996507b8cc2d246c69480cf0ee5c6fc35f0a2dcc9c74fa98",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "architecture-features-implementation",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/English/architecture-features-implementation/references/initial-documentation.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/development-log/SKILL.md",
+      "sha256": "5098d6db300035c9cd5a26be01e22b6ebbde22ff827deb8db8a36d0b5be7a842",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "development-log",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "skills/English/development-log/SKILL.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/clear-communication/SKILL.md",
+      "sha256": "c5336a0e430111f32bfccc74fd5bedadcb91e69d524e8c57488e84ac88e2933b",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/clear-communication/SKILL.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/clear-communication/agents/openai.yaml",
+      "sha256": "8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/clear-communication/agents/openai.yaml",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/clear-communication/references/document-revision.md",
+      "sha256": "81a1728aa9738c8b8f616133a5e4baed84ab0fb5380827d78af68226c78bcee7",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/clear-communication/references/document-revision.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/clear-communication/references/examples.en.md",
+      "sha256": "5ea4b26e70f0350c5d2df548a15b442c7af8548160fa14a415b1b135f3febd61",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/clear-communication/references/examples.en.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": ".agent-rules/locales/en/skills/clear-communication/references/examples.md",
+      "sha256": "c84194750ebbb87fa3bb79a2fd726700772dab2dcd526b415fef26a05acba1b5",
+      "hash_mode": "utf8-lf",
+      "role": "source-copy",
+      "module_id": "dyd-tech/clear-communication",
+      "source_repo": "https://github.com/DYD-Tech/communication-skills",
+      "source_commit": "7b4342395663a40033b203b39d3c7b4b57c82e59",
+      "source_path": "skills/clear-communication/references/examples.md",
+      "locale": "en",
+      "active": false,
+      "note": "Inactive English copy kept for reference; not loaded by the AGENTS.md block and outside skill discovery directories."
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "9bd0672a7d4405208dcb772a61361acadae508bca4175c745961685b8a26d48c",
+      "hash_mode": "utf8-lf",
+      "role": "entry-block",
+      "begin_marker": "<!-- agent-rules-and-skills:begin -->",
+      "end_marker": "<!-- agent-rules-and-skills:end -->",
+      "module_id": "all",
+      "source_repo": "https://github.com/DYD-Tech/agent-rules-and-skills",
+      "source_commit": "1738e15ca23d04eadc82a681a5439dcdbba66702",
+      "source_path": "INSTALL.md#3",
+      "locale": "zh-CN",
+      "adapter_id": "agents-md-managed-block",
+      "adapter_note": "Single managed block at the top of AGENTS.md per INSTALL.md section 3 and adapters/README.md. It lists the zh-CN rule paths, inlines the zh-CN clear-communication rule body verbatim, and lists skill triggers. The English copies are not referenced as load targets."
+    }
+  ],
+  "managed_roots": [
+    ".agent-rules/agent-rules-and-skills",
+    ".agents/skills/project-structure",
+    ".agents/skills/architecture-features-implementation",
+    ".agents/skills/development-log",
+    ".agents/skills/clear-communication",
+    ".agent-rules/locales/en"
+  ],
+  "hosts": [
+    {
+      "host": "unspecified",
+      "loading": "Project AGENTS.md managed block lists rule and skill paths (plain-file loading). Native discovery of .agents/skills/ not verified in a new session.",
+      "target_paths": [
+        ".agents/skills/",
+        ".agent-rules/agent-rules-and-skills/",
+        "AGENTS.md"
+      ],
+      "verification": "files-copied-and-audited; native skill discovery pending"
+    }
+  ]
+}

@@ -31,4 +31,20 @@ Scaffold only: `MapView` draws the offline basemap and simple circle-marker poin
 
 ## Agent rules and skills / 代理规则与技能
 
-Development rules and skills from [DYD-Tech/agent-rules-and-skills](https://github.com/DYD-Tech/agent-rules-and-skills) are installed in this repository; the loading entry is the managed block at the top of [AGENTS.md](AGENTS.md), and the installation record is [agent-rules-and-skills.lock.json](agent-rules-and-skills.lock.json). 本仓库安装了来自 agent-rules-and-skills 的开发规则与技能；加载入口是 AGENTS.md 顶部的托管区块，安装记录见 agent-rules-and-skills.lock.json。
+Development rules and skills from [DYD-Tech/agent-rules-and-skills](https://github.com/DYD-Tech/agent-rules-and-skills) (v0.4.0) are installed in this repository. The loading entry is the single managed `<!-- agent-rules-and-skills:begin/end -->` block at the top of [AGENTS.md](AGENTS.md); the installation record is [agent-rules-and-skills.lock.json](agent-rules-and-skills.lock.json).
+本仓库安装了 agent-rules-and-skills（v0.4.0）的开发规则与技能。加载入口是 AGENTS.md 顶部唯一的托管区块；安装记录见 agent-rules-and-skills.lock.json。
+
+| Module / 模块 | Active Chinese copy (loaded) / 生效的中文版 | English copy (kept, not loaded) / 英文版（保留，不加载） |
+| --- | --- | --- |
+| General development / 通用规则 | `.agent-rules/agent-rules-and-skills/development.md` | `.agent-rules/locales/en/rules/development.md` |
+| project-structure / 项目仓库结构 | rule `.agent-rules/agent-rules-and-skills/project-structure.md`, skill `.agents/skills/project-structure/` | `.agent-rules/locales/en/rules/project-structure.md`, `.agent-rules/locales/en/skills/project-structure/` |
+| architecture-features-implementation / 架构—功能—实现 | rule `.agent-rules/agent-rules-and-skills/architecture-features-implementation.md`, skill `.agents/skills/architecture-features-implementation/` | `.agent-rules/locales/en/rules/architecture-features-implementation.md`, `.agent-rules/locales/en/skills/architecture-features-implementation/` |
+| development-log / 开发日志 | rule `.agent-rules/agent-rules-and-skills/development-log.md`, skill `.agents/skills/development-log/` | `.agent-rules/locales/en/rules/development-log.md`, `.agent-rules/locales/en/skills/development-log/` |
+| clear-communication / 清晰沟通 (from DYD-Tech/communication-skills) | rule `.agent-rules/agent-rules-and-skills/clear-communication.md` (also inlined in the AGENTS.md block), skill `.agents/skills/clear-communication/` | `.agent-rules/locales/en/rules/clear-communication.md`, `.agent-rules/locales/en/skills/clear-communication/` |
+
+**Languages / 语言：** The upstream catalog installs one language per module, and the Chinese and English skill packages share the same skill `name`, so installing both into `.agents/skills/` would register each skill twice. Chinese (zh-CN) is the active version: it sits in the standard locations and is loaded by the AGENTS.md block. The English versions are kept byte-for-byte under `.agent-rules/locales/en/`, which is not a skill discovery directory and is not referenced as a load target. Both copies are recorded in the lock file with their source paths and hashes.
+上游每个模块只安装一种语言，中英文技能包的技能 `name` 相同，两份都放进 `.agents/skills/` 会让同一技能被发现两次。因此中文版是生效版本，放在标准位置并由 AGENTS.md 区块加载；英文版原样保存在 `.agent-rules/locales/en/`，那里不是技能发现目录，也没有被当作加载目标引用。两份都在安装记录中登记了来源路径和哈希。
+
+To switch the active language to English, replace the active copies with the English ones in the same standard locations (compare local changes first) and update the block and record, following the upstream SYNC guide. 如需把生效语言换成英文，先比对本地改动，再在同一标准位置用英文版替换，并按上游同步指南更新区块和记录。
+
+Audit / 检查：run `python3 tools/audit_installation.py --root <this project>` from a checkout of the agent-rules-and-skills repo. 在 agent-rules-and-skills 仓库的检出目录里运行该检查器，`--root` 指向本项目。
