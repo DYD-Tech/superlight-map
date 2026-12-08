@@ -1,0 +1,70 @@
+{
+  "name": "superlight-map",
+  "version": "0.1.0",
+  "description": "Lightweight embeddable Leaflet world map with an offline vector basemap (Natural Earth 110m, no online tiles).",
+  "type": "module",
+  "license": "MIT",
+  "author": "DYD-Tech",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DYD-Tech/superlight-map.git",
+    "directory": "packages/superlight-map"
+  },
+  "keywords": [
+    "map",
+    "leaflet",
+    "world-map",
+    "offline",
+    "geojson",
+    "natural-earth"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "superlight-map-source": "./src/index.ts",
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./style.css": {
+      "superlight-map-source": "./src/styles/superlight-map.css",
+      "default": "./dist/style.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && vite build && node scripts/build-css.mjs && tsc -p tsconfig.build.json && node scripts/fix-dts.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@types/leaflet": "^1.9.21",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
+    "jsdom": "^27.2.0",
+    "topojson-client": "^3.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.4",
+    "vitest": "^4.0.8",
+    "world-atlas": "^2.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

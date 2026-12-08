@@ -1,0 +1,15 @@
+/*
+ * Superlight Map styles: Leaflet core CSS plus the map container defaults.
+ * Host pages can override --slm-sea and --slm-sans.
+ */
+@import "leaflet/dist/leaflet.css";
+
+.slm-map.leaflet-container {
+  background: var(--slm-sea, #f4f8fd);
+  font-family: var(--slm-sans, "IBM Plex Sans", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif);
+}
+.leaflet-control-attribution {
+  background: rgba(247, 250, 253, 0.86) !important;
+  color: #475569;
+  font-size: 11px;
+}

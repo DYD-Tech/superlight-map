@@ -1,0 +1,17 @@
+:root {
+  --paper: #f7f9fc;
+  --ink: #0f172a;
+  --muted: #475569;
+  --line: rgba(100, 116, 139, 0.28);
+  --sans: "IBM Plex Sans", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { color: var(--ink); background: var(--paper); font-family: var(--sans); }
+#app { display: flex; flex-direction: column; }
+.slm-header { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.slm-header h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+.slm-header p { margin: 0; color: var(--muted); font-size: 13px; }
+.slm-stage { flex: 1; min-height: 0; }
+.slm-stage .slm-map { height: 100%; width: 100%; }
