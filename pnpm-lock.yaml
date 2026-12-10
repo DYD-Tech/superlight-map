@@ -54,6 +54,9 @@ importers:
         specifier: workspace:*
         version: link:../packages/superlight-map
     devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
       jsdom:
         specifier: ^27.2.0
         version: 27.4.0
