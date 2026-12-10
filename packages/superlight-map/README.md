@@ -1,39 +1,72 @@
 # superlight-map
 
-Lightweight embeddable Leaflet world map with an offline vector basemap (Natural Earth 110m bundled through `world-atlas`; no online tiles).
+Map visualization design library on an offline world basemap (Natural Earth 110m bundled through `world-atlas`; no online tiles). Chart types are layers; one design system (themes, colour schemes, legend, tooltip) covers all of them.
+
+地图可视化设计库：离线世界底图（内置 Natural Earth 110m，不请求在线瓦片）上的各类图型。每种图型是一个图层，共用一套主题、色带、图例和提示框。
 
 ```ts
+import { SuperlightMap, ChoroplethLayer, ProportionalLayer } from "superlight-map";
 import "superlight-map/style.css";
-import { MapView } from "superlight-map";
 
-const view = new MapView(document.getElementById("map")!);
-view.addPoint([51.51, -0.13], { label: "London" });
+const map = new SuperlightMap(document.getElementById("map")!, {
+  theme: "hologram", // "hologram" 全息 | "nightfall" 夜幕 | "paper" 素纸 (light, print)
+  lang: "zh",        // legend and tooltip language
+  layers: [
+    new ChoroplethLayer({ data: [{ code: "CN", value: 960 }, { code: "SG", value: 150 }], title: "合作论文数", scheme: "aurora" }),
+    new ProportionalLayer({ data: [{ lat: 51.75, lng: -1.25, value: 1180, name: "Oxford" }], unit: "篇" }),
+  ],
+});
+await map.downloadPNG("map.png"); // 2×, with legend
 ```
 
-## Flow maps
+The site (`chart.html?type=<id>`) has a complete, copyable example for every type, and `catalog.json` / `llms.txt` list them for AI agents.
+
+## Chart types (M1)
+
+| Layer | Data | Key options |
+| --- | --- | --- |
+| `MarkersLayer` | `{ lat, lng, name?, category? }` | `shape`, or `shapes` to double-encode categories (colour + shape), `scheme`, `labels`, `maxLabels` |
+| `ProportionalLayer` | `{ lat, lng, value, name?, category? }` | area-true (√) radius: `maxRadius`, `minRadius`, `maxValue`; `scheme` for categories; `unit` |
+| `ChoroplethLayer` | `{ code, value }` (ISO alpha-2 / alpha-3 / numeric or English name) | `scheme`, `classes`, `method` (quantile / equal / jenks / threshold), `thresholds`, `smallCountryDots`, `subdivisions` |
+| `LabelsLayer` | `{ lat, lng, text, priority?, kind? }` | collision-avoiding placement: `max`, `size`, `dots` |
+| `FlowsLayer` | ScholarNet network `{ nodes, edges }` | `lineStyle` (7), `palette` (6), `layer`, `labels` |
+
+- Small countries missing at 110m (Singapore, Hong Kong, Macau, Malta …) are drawn as dots in their class colour (`smallCountryDots`, default on); unknown codes are reported by `layer.unmatched()`, never guessed.
+- Count data gets integer class breaks.
+- `subdivisions: "auto" | "province" | "city" | "off"` is the per-chart admin-basemap switch (on by default for China views). No province/city data ships in this version: the layer falls back to countries and says so in `layer.subdivisionStatus()`. Data packs plug in through `registerAdminPack()`.
+
+## SuperlightMap (leaflet engine)
+
+- `new SuperlightMap(container, { theme?, basemap?, layers?, center?, zoom?, minZoom?, maxZoom?, interactive?, legend?, tooltip?, hover?, lang?, reducedMotion?, onHover?, onClick? })`
+- `addLayer(layer)`, `removeLayer(layer | id)`, `setTheme(id | MapTheme)`, `setBasemap(partial)`, `setReducedMotion(bool | undefined)`, `setLang("zh" | "en")`, `setLegendPosition("top-left" | "top-right" | "bottom-left" | "bottom-right" | false)`
+- `hitTest({ x, y })`, `setHighlight(layerId, featureId | null)`
+- `exportCanvas({ scale?, legend?, attribution? })`, `exportPNG(options)` → Blob, `downloadPNG(filename, options)`
+- `getLeafletMap()`, `destroy()`
+
+## renderStill (still engine)
+
+`renderStill(canvas, { width, height, theme?, layers, center?/zoom? or bounds?, legend?, lang?, pixelRatio? })` paints one frame (basemap, layers, legend, credit) onto any 2D canvas, with no DOM and no Leaflet: gallery thumbnails, PNG export and Node rendering (e.g. `@napi-rs/canvas`) all use it. The projection is pixel-identical to Leaflet's Web Mercator.
+
+## MapView (compatible flow-map API)
+
+`MapView` is kept as a facade over `SuperlightMap` with a `FlowsLayer`; its API is unchanged:
 
 ```ts
-const view = new MapView(el, {
-  theme: "hologram",          // or "nightfall"
-  network: { nodes, edges },  // FlowNode { id, name, lat, lng, weight, role }, FlowEdge { from, to, kind, weight, titles? }
-  lineStyle: "cartographic",  // pulse (animated) | cartographic | needle | bundle | circuit | survey | tube
-  palette: "mint-sky",        // see PALETTES
-});
+const view = new MapView(el, { theme: "hologram", network, lineStyle: "cartographic", palette: "mint-sky" });
 view.setLineStyle("tube");
+view.addLayer(new ChoroplethLayer({ data })); // new: other layers under the network
 ```
 
-`pulse` is the only animated style; it freezes to a still frame under `prefers-reduced-motion` (or `reducedMotion: true`). The six static styles never animate. See `doc/架构-功能-实现/连线样式.md` in the repository for the design rationale.
+- `new MapView(container, { center?, zoom?, theme?, basemap?, network?, lineStyle?, palette?, layer?, reducedMotion?, interactive?, minZoom?, labels? })`
+- `setTheme`, `setNetwork`, `setLineStyle`, `setPalette`, `setLayer`, `setReducedMotion`, `focusOn`, `addPoint`, `clearPoints`, `setBasemapStyle`, `addLayer`, `removeLayer`, `getHost`, `getLeafletMap`, `destroy`
 
-## API
+## Design system
 
-- `new MapView(container, { center?, zoom?, theme?, basemap?, network?, lineStyle?, palette?, layer?, reducedMotion?, interactive?, minZoom?, labels? })`; `interactive: false` makes a still preview (no pan/zoom, hover, popups or keyboard targets), `minZoom` defaults to 1, `labels: false` hides institution labels
-- `view.setTheme(id | MapTheme)`, `setNetwork(network | null)`, `setLineStyle(id)`, `setPalette(id)`, `setLayer(layer)`, `setReducedMotion(bool | undefined)`, `focusOn({ nodeId? , edgeKey? } | null)`
-- `view.getTheme()`, `getLineStyle()`, `getPalette()`, `isReducedMotion()`, `getScene()`, `getFlowTheme()`
-- `view.addPoint([lat, lng], { label?, radiusPx?, color? })` / `view.clearPoints()`: overlay points.
-- `view.setBasemapStyle(partial)`: basemap colours and strokes.
-- `view.getLeafletMap()`, `view.destroy()`.
-- Registries: `THEMES`, `PALETTES`, `LINE_STYLES` (+ `themeById`, `paletteById`, `lineStyleById`, `applyPalette`).
-- Drawing without a map: `drawFlowNetwork(ctx, options)`, `drawFlowMotion(ctx, scene, options)`, `hitTestFlow`, `hitTestNode`.
-- Basemap: `landGeo`, `countriesGeo`, `installBasemap`, `buildGraticule`, `snapAntimeridian`, `DEFAULT_BASEMAP_STYLE`, `VERSION`.
+- Themes `THEMES`: hologram 全息, nightfall 夜幕 (dark), paper 素纸 (light, print-friendly, no glow).
+- Colour schemes `SCHEMES` (OKLCH, toned for dark or light backgrounds): sequential aurora / ocean / violet / ember, diverging teal-coral / ocean-ember / mint-magenta, categorical neon / soft. `rampColors`, `categoricalColors`.
+- Flow palettes `PALETTES` and line styles `LINE_STYLES` (see `doc/架构-功能-实现/连线样式.md`).
+- `formatValue` writes 1.2万 / 3亿 (zh) or 12.3k / 4M (en).
+
+Not in this version: SVG / PDF export (deferred), province/city data, projections other than Web Mercator.
 
 `superlight-map/style.css` contains Leaflet's CSS (with icon images inlined) plus this package's styles.

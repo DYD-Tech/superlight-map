@@ -1,15 +1,15 @@
 # Superlight Map
 
-Superlight Map is a lightweight, embeddable **Leaflet world map with an offline vector basemap** (Natural Earth 110m, bundled; no online tiles).
+Superlight Map is a **map visualization design library**: everything you would draw on a world map, designed once and offline (Natural Earth 110m basemap bundled; no online tiles).
 
-Superlight Map 是一个轻量、可嵌入的 **Leaflet 世界地图库，自带离线矢量底图**（内置 Natural Earth 110m，不依赖在线瓦片）。
+Superlight Map 是一套**地图可视化设计库**：世界地图上要画的各种图型，统一设计、离线运行（内置 Natural Earth 110m 底图，不依赖在线瓦片）。
 
 The repository has two parts / 仓库分两层：
 
 | | What it is / 是什么 | Where / 位置 |
 | --- | --- | --- |
-| **npm package / npm 包** | For developers: `superlight-map`, the map library | [`packages/superlight-map/`](packages/superlight-map/) |
-| **Showcase site / 展示网站** | A two-page Vite app that imports the package through the pnpm workspace (`"superlight-map": "workspace:*"`): `index.html` is a gallery of 12 map designs, `map.html` is the full interactive map (`?theme=&line=&palette=`). 首页陈列 12 种设计，点开进入完整地图 | [`web/`](web/) |
+| **npm package / npm 包** | `superlight-map`: layers (markers, proportional symbols, choropleth, flows, labels), themes, legend, tooltip, the `leaflet` and `still` engines, PNG export | [`packages/superlight-map/`](packages/superlight-map/) |
+| **Site / 网站** | Bilingual (Chinese first) Vite multi-page site: `index.html` gallery of all 42 chart types (7 available, 35 planned) with filters; `chart.html?type=<id>` live demo, controls and complete code per type; `map.html` flow workbench; `catalog.json` and `llms.txt` for AI agents. 中文为主的双语站点：图库、图型详情页、流向工作台、给 AI 的目录 | [`web/`](web/) |
 
 The layout follows the ScholarNet monorepo. 目录结构参照 ScholarNet monorepo。
 
@@ -21,24 +21,26 @@ pnpm dev          # builds the package, starts the Vite dev server / 构建包�
 pnpm build        # package dist + web/dist / 构建包和生产站点
 pnpm test         # unit tests for package + site / 包和网站的单元测试
 pnpm typecheck
+VITE_BASE=/superlight-map/ pnpm build && pnpm --filter superlight-map-web check:site   # headless check (Chrome + playwright-core)
 ```
 
 Requires Node ≥ 20 and pnpm 10. 需要 Node 20 以上和 pnpm 10。
 
 ## Status / 状态
 
-`MapView` draws the offline basemap, simple points, and an institution network as a flow map: two dark themes (hologram / nightfall), six palettes, and seven line styles — one animated (`pulse`, ported from ScholarNet v5) and six static styles designed for ScholarNet (`cartographic`, `needle`, `bundle`, `circuit`, `survey`, `tube`). Reduced motion is respected.
+v0.2.0 (milestone M1): the layer model and design system, seven P0 chart types (markers, proportional symbols, choropleth with small-country dots, flow map, labels, legend, tooltip), three themes (hologram 全息, nightfall 夜幕, paper 素纸), OKLCH colour schemes, PNG export, and the per-chart province/city basemap switch (interface only, no data yet). SVG / PDF export is deferred. The other 35 chart types are listed on the site as 规划中 (planned), without demos. Plan: [全地图可视化规划](doc/规划/2026-12-10-全地图可视化规划.md).
 
-`MapView` 能画离线底图、简单圆点，以及把机构网络画成流向图：两个深色主题（全息 / 夜幕）、六套配色、七种连线样式——一种动画样式（流光，移植自 ScholarNet v5）和六种为 ScholarNet 设计的静态样式（制图流向、渐变锥线、汇流束、电路走线、测绘线、立体管线）。尊重系统的“减少动态效果”设置。
+v0.2.0（里程碑 M1）：图层模型与设计系统、7 种 P0 图型（标记点、比例符号、分级统计图含小地区补点、机构流向图、标签、图例、提示框）、三套主题、OKLCH 色带、PNG 导出、按图型的省市级底图开关（只有接口，暂无数据）。SVG、PDF 导出推迟。其余 35 种图型在站点上标为“规划中”，没有假演示。
 
 ```ts
-import { MapView } from "superlight-map";
+import { SuperlightMap, ChoroplethLayer } from "superlight-map";
 import "superlight-map/style.css";
 
-const view = new MapView(el, { theme: "hologram", network, lineStyle: "cartographic", palette: "mint-sky" });
-view.setLineStyle("circuit");
-view.setTheme("nightfall");
+const map = new SuperlightMap(el, { theme: "paper", layers: [new ChoroplethLayer({ data, title: "合作论文数" })] });
+await map.downloadPNG("map.png");
 ```
+
+The flow-map API (`MapView`, 7 line styles, 6 palettes) is unchanged. 原有的流向图 API（`MapView`）不变。
 
 Docs / 文档：[总览与分层](doc/架构-功能-实现/00-总览与分层.md) · [功能全貌](doc/架构-功能-实现/01-功能全貌.md) · [连线样式](doc/架构-功能-实现/连线样式.md) · [开发日志](doc/开发日志/)
 
