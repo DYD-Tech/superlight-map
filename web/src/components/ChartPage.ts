@@ -1,0 +1,293 @@
+import { SuperlightMap, type ChoroplethLayer, type Layer } from "superlight-map";
+import { CHART_API, defaultState, exampleCode, type ControlDef, type DemoState } from "../catalog/api";
+import { CHARTS, FAMILIES, chartById, type ChartEntry } from "../catalog/charts";
+import { demoLayers, demoView } from "../catalog/demos";
+import { DESIGNS, designHref } from "../data/designs";
+import { esc, tr, withLang, type Lang } from "../i18n";
+import { bindCopy, bindLangToggle, footerHtml, headerHtml } from "./shell";
+
+export interface ChartPage {
+  entry: ChartEntry;
+  map: SuperlightMap | null;
+  state(): DemoState;
+  setState(s: Partial<DemoState>): void;
+  destroy(): void;
+}
+
+const DIFF: Record<string, [string, string]> = { low: ["低", "Low"], medium: ["中", "Medium"], high: ["高", "High"] };
+
+function readState(id: string, search: string): DemoState {
+  const s = defaultState(id);
+  const p = new URLSearchParams(search);
+  for (const c of CHART_API[id]?.controls ?? []) {
+    const v = p.get(c.key);
+    if (v === null) continue;
+    if (c.kind === "toggle") s[c.key] = v === "1" || v === "true";
+    else if (c.kind === "range") {
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= (c.min ?? -Infinity) && n <= (c.max ?? Infinity)) s[c.key] = n;
+    } else if (c.options?.some((o) => o.value === v)) s[c.key] = v;
+  }
+  return s;
+}
+
+function controlHtml(c: ControlDef, value: string | number | boolean, lang: Lang): string {
+  const label = esc(lang === "zh" ? c.label.zh : c.label.en);
+  const id = `ctl-${c.key}`;
+  if (c.kind === "toggle") {
+    return `<label class="c-ctl c-ctl--toggle" for="${id}"><input id="${id}" type="checkbox" data-key="${c.key}"${value ? " checked" : ""} /><span>${label}</span></label>`;
+  }
+  if (c.kind === "range") {
+    return `<label class="c-ctl" for="${id}"><span>${label} <output data-out="${c.key}">${value}</output></span><input id="${id}" type="range" data-key="${c.key}" min="${c.min}" max="${c.max}" step="${c.step}" value="${value}" /></label>`;
+  }
+  return `<label class="c-ctl" for="${id}"><span>${label}</span><select id="${id}" data-key="${c.key}">${(c.options ?? [])
+    .map((o) => `<option value="${o.value}"${o.value === value ? " selected" : ""}>${esc(lang === "zh" ? o.label.zh : o.label.en)}</option>`)
+    .join("")}</select></label>`;
+}
+
+function siblings(entry: ChartEntry, base: string, lang: Lang): string {
+  const i = CHARTS.indexOf(entry);
+  const prev = CHARTS[(i - 1 + CHARTS.length) % CHARTS.length];
+  const next = CHARTS[(i + 1) % CHARTS.length];
+  const a = (c: ChartEntry, dir: string) =>
+    `<a href="${withLang(`${base}chart.html?type=${c.id}`, lang)}" rel="${dir}"><small>${dir === "prev" ? "←" : "→"} ${c.status === "available" ? tr(lang, "可用", "Available") : tr(lang, "规划中", "Planned")}</small>${esc(lang === "zh" ? c.name.zh : c.name.en)}</a>`;
+  return `<nav class="c-pager" aria-label="${tr(lang, "上一个、下一个图型", "Previous and next chart")}">${a(prev, "prev")}${a(next, "next")}</nav>`;
+}
+
+/**
+ * One page per chart type (chart.html?type=<id>). Available types get a live
+ * demo on the leaflet engine with controls, the complete AI-ready example
+ * (updated as you change controls), data format, options and design notes, and
+ * PNG export. Planned types get their spec only, marked 规划中, no demo.
+ */
+export function mountChartPage(root: HTMLElement, lang: Lang, base: string = import.meta.env.BASE_URL, search = typeof location !== "undefined" ? location.search : ""): ChartPage {
+  const L = (zh: string, en: string) => tr(lang, zh, en);
+  const id = new URLSearchParams(search).get("type");
+  const entry = chartById(id) ?? chartById("choropleth")!;
+  const fam = FAMILIES.find((f) => f.id === entry.family)!;
+  const api = CHART_API[entry.id];
+  const available = entry.status === "available" && Boolean(api);
+  let state = available ? readState(entry.id, search) : {};
+  const name = lang === "zh" ? entry.name.zh : entry.name.en;
+  const altName = lang === "zh" ? entry.name.en : entry.name.zh;
+  document.title = `${name} · Superlight Map`;
+  const famSiblings = CHARTS.filter((c) => c.family === entry.family && c.id !== entry.id);
+
+  const specTable = `
+    <dl class="c-spec">
+      <div><dt>${L("表达什么", "What it shows")}</dt><dd>${esc(lang === "zh" ? entry.summary.zh : entry.summary.en)}</dd></div>
+      <div><dt>${L("典型数据", "Typical data")}</dt><dd><code>${esc(entry.dataShape)}</code></dd></div>
+      <div><dt>${L("示例用途", "Example use")}</dt><dd>${esc(entry.example)}</dd></div>
+      <div><dt>${L("设计要点", "Design rules")}</dt><dd>${esc(entry.design)}</dd></div>
+      <div><dt>${L("难度 · 优先级 · 里程碑", "Difficulty · priority · milestone")}</dt><dd>${DIFF[entry.difficulty][lang === "zh" ? 0 : 1]} · ${entry.priority} · ${entry.milestone}</dd></div>
+      <div><dt>${L("渲染引擎", "Engines")}</dt><dd>${entry.engines.length ? entry.engines.map((e) => `<code>${e}</code>`).join(" ") : L("待定", "TBD")}</dd></div>
+    </dl>`;
+
+  root.innerHTML = `
+    ${headerHtml(base, lang, "chart")}
+    <main class="c-main">
+      <nav class="c-crumbs" aria-label="${L("位置", "Breadcrumb")}">
+        <a href="${withLang(`${base}#gallery`, lang)}">${L("图库", "Gallery")}</a> ›
+        <a href="${withLang(`${base}?family=${fam.id}#gallery`, lang)}">${esc(lang === "zh" ? fam.zh : fam.en)}</a> ›
+        <span aria-current="page">${esc(name)}</span>
+      </nav>
+      <header class="c-head">
+        <h1>${esc(name)} <span>${esc(altName)}</span></h1>
+        <p>${esc(lang === "zh" ? entry.summary.zh : entry.summary.en)}</p>
+        <ul class="h-card__meta">
+          <li class="h-tag h-tag--${entry.status}">${available ? L("可用", "Available") : L("规划中", "Planned")}</li>
+          <li>${entry.priority} · ${entry.milestone}</li>
+          ${entry.engines.map((e) => `<li>${L("引擎", "engine")} <code>${e}</code></li>`).join("")}
+        </ul>
+      </header>
+      ${
+        available
+          ? `
+      <section class="c-demo" aria-label="${L("实时演示", "Live demo")}">
+        <div class="c-stage">
+          <div class="c-map" data-map></div>
+          <div class="c-toolbar">
+            <button type="button" class="s-btn" data-export>${L("导出 PNG", "Export PNG")}</button>
+            <span class="c-hint">${L("拖动、缩放，悬停查看数值", "Drag, zoom, hover for values")}</span>
+          </div>
+          <p class="c-status" data-status hidden></p>
+        </div>
+        <form class="c-panel" data-controls aria-label="${L("参数", "Controls")}">
+          <h2>${L("参数", "Controls")}</h2>
+          ${api!.controls.map((c) => controlHtml(c, state[c.key], lang)).join("")}
+          <button type="button" class="s-btn s-btn--ghost" data-reset>${L("恢复默认", "Reset")}</button>
+        </form>
+      </section>
+      <section class="c-tabs">
+        <div role="tablist" aria-label="${L("代码与说明", "Code and notes")}">
+          <button role="tab" id="tab-code" aria-controls="panel-code" aria-selected="true">${L("代码", "Code")}</button>
+          <button role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false" tabindex="-1">${L("数据格式", "Data")}</button>
+          <button role="tab" id="tab-options" aria-controls="panel-options" aria-selected="false" tabindex="-1">${L("选项", "Options")}</button>
+          <button role="tab" id="tab-design" aria-controls="panel-design" aria-selected="false" tabindex="-1">${L("设计说明", "Design")}</button>
+        </div>
+        <div role="tabpanel" id="panel-code" aria-labelledby="tab-code">
+          <p class="c-note">${L("完整、可单独运行的示例：所有选项写明，数据内联，随上面的参数实时更新。适合直接交给 AI 修改。", "A complete, standalone example: every option spelled out, inline data, updated live from the controls. Ready to hand to an AI.")}</p>
+          <div class="c-code"><pre><code id="code">${esc(exampleCode(entry.id, { ...state, uiLang: lang }))}</code></pre><button type="button" class="s-copy" data-copy-target="code">${L("复制", "Copy")}</button></div>
+        </div>
+        <div role="tabpanel" id="panel-data" aria-labelledby="tab-data" hidden>
+          <table class="c-table"><thead><tr><th>${L("字段", "Field")}</th><th>${L("类型", "Type")}</th><th>${L("必填", "Required")}</th><th>${L("说明", "Description")}</th></tr></thead><tbody>
+            ${api!.fields.map((fd) => `<tr><td><code>${esc(fd.name)}</code></td><td><code>${esc(fd.type)}</code></td><td>${fd.required ? "✓" : ""}</td><td>${esc(lang === "zh" ? fd.description.zh : fd.description.en)}</td></tr>`).join("")}
+          </tbody></table>
+          <p class="c-note">${esc(lang === "zh" ? api!.dataNotes.zh : api!.dataNotes.en)}</p>
+        </div>
+        <div role="tabpanel" id="panel-options" aria-labelledby="tab-options" hidden>
+          <table class="c-table"><thead><tr><th>${L("选项", "Option")}</th><th>${L("类型", "Type")}</th><th>${L("默认", "Default")}</th><th>${L("说明", "Description")}</th></tr></thead><tbody>
+            ${api!.options.map((o) => `<tr><td><code>${esc(o.name)}</code></td><td><code>${esc(o.type)}</code></td><td><code>${esc(o.default)}</code></td><td>${esc(lang === "zh" ? o.description.zh : o.description.en)}</td></tr>`).join("")}
+          </tbody></table>
+        </div>
+        <div role="tabpanel" id="panel-design" aria-labelledby="tab-design" hidden>${specTable}</div>
+      </section>
+      ${
+        entry.id === "flows"
+          ? `<section class="s-section c-designs" aria-labelledby="designs-title">
+          <div class="s-section__head"><h2 id="designs-title">${L("12 种流向设计组合", "12 flow design combinations")} <span>Designs</span></h2>
+          <p>${L("底图 × 连线样式 × 配色的精选组合。点开进入流向工作台（原 map.html），预设好这一组。", "Curated basemap × line style × palette combinations. Each opens the flow workbench (the former map.html) preset to it.")}</p></div>
+          <ul class="c-design-list">${DESIGNS.map((d) => `<li><a href="${withLang(designHref(d, base), lang)}">${esc(d.name)}</a><span>${esc(d.description)}</span></li>`).join("")}</ul>
+        </section>`
+          : ""
+      }`
+          : `
+      <section class="c-planned">
+        <p class="c-planned__badge">${L(`规划中 · ${entry.milestone}，暂无演示`, `Planned · ${entry.milestone}, no demo yet`)}</p>
+        ${specTable}
+        <p class="c-note">${L("规划中的图型先公开规格：数据形状、视觉规则和排期。等它可用时，这里会换成实时演示和完整代码。需要它？在 GitHub 提 issue。", "Planned charts publish their spec first: data shape, visual rules, milestone. When it ships, this page gets a live demo and complete code. Need it sooner? Open a GitHub issue.")}</p>
+      </section>`
+      }
+      ${
+        famSiblings.length
+          ? `<section class="c-family"><h2>${L("同族图型", "Same family")}: ${esc(lang === "zh" ? fam.zh : fam.en)}</h2><ul>${famSiblings
+              .map((c) => `<li><a href="${withLang(`${base}chart.html?type=${c.id}`, lang)}">${esc(lang === "zh" ? c.name.zh : c.name.en)}</a> <span class="h-tag h-tag--${c.status}">${c.status === "available" ? L("可用", "Available") : L("规划中", "Planned")}</span></li>`)
+              .join("")}</ul></section>`
+          : ""
+      }
+      ${siblings(entry, base, lang)}
+    </main>
+    ${footerHtml(lang)}
+  `;
+
+  bindCopy(root, lang);
+  const page: ChartPage = {
+    entry,
+    map: null,
+    state: () => state,
+    setState: () => undefined,
+    destroy: () => undefined,
+  };
+  bindLangToggle(root, lang, (next) => {
+    page.destroy();
+    Object.assign(page, mountChartPage(root, next, base, location.search));
+  });
+
+  // Tabs (arrow keys move between tabs).
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const select = (tab: HTMLButtonElement) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      root.querySelector<HTMLElement>(`#${t.getAttribute("aria-controls")}`)!.hidden = !on;
+    }
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      const n = tabs[(i + d + tabs.length) % tabs.length];
+      select(n);
+      n.focus();
+    });
+  });
+
+  if (!available) return page;
+
+  // ── live demo ───────────────────────────────────────────
+  const el = root.querySelector<HTMLElement>("[data-map]")!;
+  const view = demoView(entry.id);
+  let map: SuperlightMap | null = new SuperlightMap(el, {
+    theme: String(state.theme),
+    center: view.center,
+    zoom: view.zoom,
+    legend: (state.legend as "bottom-left") ?? "bottom-left",
+    lang: (state.uiLang as Lang) ?? lang,
+  });
+  page.map = map;
+  let layers: Layer[] = [];
+  const statusEl = root.querySelector<HTMLElement>("[data-status]")!;
+  const rebuild = () => {
+    if (!map) return;
+    for (const l of layers) map.removeLayer(l);
+    layers = demoLayers(entry.id, state, lang);
+    for (const l of layers) map.addLayer(l);
+    map.setTheme(String(state.theme));
+    map.setLang(((state.uiLang as Lang) ?? lang) as Lang);
+    map.setLegendPosition((state.legend as "bottom-left") ?? "bottom-left");
+    const choro = layers.find((l) => l.type === "choropleth") as ChoroplethLayer | undefined;
+    const sub = choro?.subdivisionStatus();
+    if (entry.id === "choropleth" && sub) {
+      statusEl.hidden = false;
+      statusEl.textContent = sub.missingPack
+        ? L(
+            `省市级底图：想要${sub.wanted === "city" ? "市级" : "省级"}，但当前版本没有安装数据包，已按国家级绘制。`,
+            `Subdivisions: ${sub.wanted} level wanted, but no admin pack is installed in this version; drawn at country level.`,
+          )
+        : L(`省市级底图：${sub.requested === "auto" ? "自动，这份数据不是中国类，用国家级" : "关闭"}。`, `Subdivisions: ${sub.requested === "auto" ? "auto; not China data, country level" : "off"}.`);
+    }
+  };
+  rebuild();
+  const codeEl = root.querySelector<HTMLElement>("#code")!;
+  const syncUrl = () => {
+    const url = new URL(location.href);
+    const def = defaultState(entry.id);
+    for (const [k, v] of Object.entries(state)) {
+      if (v === def[k]) url.searchParams.delete(k);
+      else url.searchParams.set(k, typeof v === "boolean" ? (v ? "1" : "0") : String(v));
+    }
+    history.replaceState(null, "", url);
+  };
+  const apply = () => {
+    codeEl.textContent = exampleCode(entry.id, { ...state, uiLang: state.uiLang ?? lang });
+    rebuild();
+    syncUrl();
+  };
+  const form = root.querySelector<HTMLFormElement>("[data-controls]")!;
+  form.addEventListener("input", (e) => {
+    const input = e.target as HTMLInputElement | HTMLSelectElement;
+    const key = input.dataset.key;
+    if (!key) return;
+    const def = api!.controls.find((c) => c.key === key)!;
+    state = { ...state, [key]: def.kind === "toggle" ? (input as HTMLInputElement).checked : def.kind === "range" ? Number(input.value) : input.value };
+    const out = root.querySelector(`[data-out="${key}"]`);
+    if (out) out.textContent = String(state[key]);
+    apply();
+  });
+  form.addEventListener("submit", (e) => e.preventDefault());
+  root.querySelector("[data-reset]")!.addEventListener("click", () => {
+    state = defaultState(entry.id);
+    for (const c of api!.controls) {
+      const input = form.querySelector<HTMLInputElement>(`[data-key="${c.key}"]`)!;
+      if (c.kind === "toggle") input.checked = Boolean(c.default);
+      else input.value = String(c.default);
+      const out = root.querySelector(`[data-out="${c.key}"]`);
+      if (out) out.textContent = String(c.default);
+    }
+    apply();
+  });
+  root.querySelector("[data-export]")!.addEventListener("click", () => void map?.downloadPNG(`superlight-map-${entry.id}.png`));
+
+  page.state = () => state;
+  page.setState = (s) => {
+    state = { ...state, ...(s as DemoState) };
+    apply();
+  };
+  page.destroy = () => {
+    map?.destroy();
+    map = null;
+  };
+  return page;
+}

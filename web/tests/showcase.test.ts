@@ -1,4 +1,4 @@
-import { LINE_STYLES, PALETTES } from "superlight-map";
+import { LINE_STYLES, PALETTES, THEMES } from "superlight-map";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, loadSettings, mountShowcase, STORAGE_KEY } from "../src/components/Showcase";
 import { SAMPLE_NETWORK } from "../src/data/sampleNetwork";
@@ -37,7 +37,7 @@ describe("showcase", () => {
   it("mounts the map with theme, line style and palette controls", () => {
     const { root, view } = mount();
     expect(root.querySelector("h1")?.textContent).toBe("Superlight Map");
-    expect(root.querySelectorAll('[data-control="theme"] button')).toHaveLength(2);
+    expect(root.querySelectorAll('[data-control="theme"] button')).toHaveLength(THEMES.length);
     expect(root.querySelectorAll('[data-control="line"] button')).toHaveLength(LINE_STYLES.length);
     expect(root.querySelectorAll('[data-control="palette"] button')).toHaveLength(PALETTES.length);
     expect(root.querySelector('[data-control="line"] [aria-checked="true"]')?.getAttribute("data-value")).toBe(DEFAULT_SETTINGS.line);
