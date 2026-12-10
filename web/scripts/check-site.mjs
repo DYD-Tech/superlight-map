@@ -1,0 +1,205 @@
+// Headless check of the built site under its GitHub Pages subpath.
+//   VITE_BASE=/superlight-map/ pnpm build
+//   node web/scripts/check-site.mjs [shotDir]
+// Needs playwright-core and Chrome; set PLAYWRIGHT_CORE (a path that can resolve
+// "playwright-core") and CHROME (executable) if the defaults below don't exist.
+import { createRequire } from "node:module";
+import { mkdirSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { dirname, extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+const require = createRequire(process.env.PLAYWRIGHT_CORE || "/workspace/scholarnet/web/package.json");
+const { chromium } = require("playwright-core");
+const DIST = join(dirname(fileURLToPath(import.meta.url)), "../dist");
+const PREFIX = "/superlight-map/";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".txt": "text/plain; charset=utf-8" };
+const server = createServer((req, res) => {
+  const url = new URL(req.url, "http://x");
+  if (!url.pathname.startsWith(PREFIX)) { res.writeHead(404); return res.end("outside prefix"); }
+  let file = join(DIST, decodeURIComponent(url.pathname.slice(PREFIX.length)));
+  try {
+    if (statSync(file).isDirectory()) file = join(file, "index.html");
+    const body = readFileSync(file);
+    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+    res.end(body);
+  } catch { res.writeHead(404); res.end("not found"); }
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}${PREFIX}`;
+const SHOTS = process.argv[2] || "/workspace/superlight-map-screenshots/m1";
+mkdirSync(SHOTS, { recursive: true });
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const results = [];
+const bad = [];
+const ok = (name, cond, extra = "") => { results.push(`${cond ? "PASS" : "FAIL"} ${name}${extra ? " — " + extra : ""}`); if (!cond) bad.push(name); };
+
+async function open(path, { width = 1440, height = 900, reduced = false } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: reduced ? "reduce" : "no-preference" });
+  const page = await ctx.newPage();
+  const errors = [];
+  const responses = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("response", (r) => responses.push([r.status(), r.url()]));
+  page.on("requestfailed", (r) => errors.push(`requestfailed ${r.url()}`));
+  await page.goto(BASE + path, { waitUntil: "networkidle" });
+  return { ctx, page, errors, responses };
+}
+const non200 = (rs) => rs.filter(([s]) => s !== 200 && s !== 304);
+const offsite = (rs) => rs.filter(([, u]) => !u.startsWith("http://127.0.0.1") && !u.startsWith("data:"));
+
+// 1. Homepage
+{
+  const { ctx, page, errors, responses } = await open("");
+  await page.waitForTimeout(800);
+  ok("home: title", (await page.textContent("h1")) === "世界地图上的一切，都值得好好画");
+  await page.screenshot({ path: `${SHOTS}/01-home-hero.png` });
+  // scroll through gallery to trigger lazy thumbnails
+  for (let y = 0; y < 4000; y += 500) { await page.mouse.wheel(0, 500); await page.waitForTimeout(60); }
+  await page.waitForTimeout(400);
+  const ms = await page.$$eval("canvas[data-thumb]", (cs) => cs.map((c) => [c.dataset.thumb, Number(c.dataset.paintMs ?? NaN), c.width, c.height]));
+  const painted = ms.filter((m) => !Number.isNaN(m[1]));
+  ok("home: 7 live thumbnails painted", painted.length === 7, ms.map((m) => `${m[0]} ${m[1]}ms ${m[2]}×${m[3]}`).join(", "));
+  ok("home: thumbnail paint < 60 ms each", painted.every((m) => m[1] < 60), `max ${Math.max(...painted.map((m) => m[1])).toFixed(1)} ms`);
+  ok("home: 35 planned cards without canvas", (await page.$$eval(".h-card--planned", (e) => e.filter((x) => !x.querySelector("canvas")).length)) === 35);
+  const nonblank = await page.$eval('canvas[data-thumb="choropleth"]', (c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 120) n++; return n; });
+  ok("home: choropleth thumbnail has content", nonblank > 1000, `${nonblank} bright px`);
+  // filters
+  await page.click('[data-filter="status"] button[data-value="available"]');
+  const vis = () => page.$$eval(".h-card", (cs) => cs.filter((c) => !c.hidden).map((c) => c.dataset.chart));
+  ok("home: status filter → 7", (await vis()).length === 7);
+  ok("home: filter in URL", page.url().includes("status=available"));
+  await page.click('[data-filter="status"] button[data-value="all"]');
+  await page.click('.h-chip[data-family="flows"]');
+  ok("home: family chip flows → 5", (await vis()).length === 5, (await vis()).join(","));
+  await page.click('.h-chip[data-family="all"]');
+  await page.fill('input[data-filter="q"]', "heat");
+  await page.waitForTimeout(250);
+  ok("home: search heat", (await vis()).includes("heatmap"));
+  await page.fill('input[data-filter="q"]', "");
+  await page.waitForTimeout(250);
+  ok("home: no errors", errors.length === 0, errors.join(" | "));
+  ok("home: all responses 200", non200(responses).length === 0, JSON.stringify(non200(responses)));
+  ok("home: no off-site requests", offsite(responses).length === 0, JSON.stringify(offsite(responses)));
+  // click a card
+  await page.click('.h-card[data-chart="choropleth"] a');
+  await page.waitForLoadState("networkidle");
+  ok("home: card opens chart page", page.url().endsWith("chart.html?type=choropleth"), page.url());
+  await ctx.close();
+}
+
+// 2. Gallery with filters (paper preview, points+areas visible) screenshot
+{
+  const { ctx, page, errors } = await open("?theme=paper&status=available");
+  await page.waitForTimeout(300);
+  await page.$eval("#gallery", (el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70));
+  await page.waitForTimeout(900);
+  const th = await page.$eval('[data-filter="theme"] [aria-checked="true"]', (b) => b.dataset.value);
+  ok("gallery: theme from URL", th === "paper");
+  await page.screenshot({ path: `${SHOTS}/02-gallery-filters-paper.png` });
+  ok("gallery: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
+// 3. Choropleth chart page: live map, tooltip, control → URL + code, PNG export
+{
+  const { ctx, page, errors, responses } = await open("chart.html?type=choropleth");
+  await page.waitForSelector(".slm-legend");
+  await page.waitForTimeout(500);
+  ok("chart: legend title", (await page.textContent(".slm-legend")).includes("合作论文数"));
+  const box = await page.$eval("[data-map]", (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  // find China by hit-testing a grid, via the exposed map
+  const pt = await page.evaluate(() => {
+    const map = window.superlightChart?.map; if (!map) return null;
+    const host = document.querySelector("[data-map]").getBoundingClientRect();
+    const p = map.getLeaflet ? null : null; void p;
+    for (let y = 40; y < host.height - 40; y += 6) for (let x = 40; x < host.width - 40; x += 6) { const h = map.hitTest({ x, y }); if (h && h.title === "中国") return { x, y }; }
+    return null;
+  });
+  ok("chart: hitTest finds 中国", Boolean(pt));
+  if (pt) {
+    await page.mouse.move(box.x + pt.x, box.y + pt.y);
+    await page.waitForTimeout(250);
+    const tip = await page.$eval(".slm-tooltip", (t) => (t.hidden ? "" : t.textContent));
+    ok("chart: tooltip on hover", tip.includes("中国"), tip);
+  }
+  await page.screenshot({ path: `${SHOTS}/03-chart-choropleth.png` });
+  await page.selectOption('select[data-key="scheme"]', "violet");
+  await page.waitForTimeout(200);
+  ok("chart: control → URL", page.url().includes("scheme=violet"), page.url());
+  ok("chart: control → code", (await page.textContent("#code")).includes('scheme: "violet"'));
+  const dl = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+  await page.click("[data-export]");
+  const d = await dl;
+  ok("chart: PNG export downloads", Boolean(d) && (await d.suggestedFilename()).endsWith(".png"), d ? await d.suggestedFilename() : "none");
+  ok("chart: no errors", errors.length === 0, errors.join(" | "));
+  ok("chart: all responses 200", non200(responses).length === 0, JSON.stringify(non200(responses)));
+  await ctx.close();
+}
+
+// 4. Proportional symbols in paper theme (screenshot) + planned + English + flows + map.html
+{
+  const { ctx, page, errors } = await open("chart.html?type=proportional&theme=paper&colorBy=category");
+  await page.waitForSelector(".slm-legend");
+  await page.waitForTimeout(600);
+  ok("proportional: light map class", (await page.$$(".slm-map--light")).length === 1);
+  await page.screenshot({ path: `${SHOTS}/04-chart-proportional-paper.png` });
+  ok("proportional: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+for (const [path, check] of [
+  ["chart.html?type=heatmap", async (p) => (await p.$("[data-map]")) === null && (await p.textContent(".c-planned")).includes("规划中")],
+  ["chart.html?type=markers&lang=en", async (p) => (await p.textContent("h1")).includes("Marker")],
+  ["chart.html?type=flows", async (p) => (await p.$$(".c-design-list a")).length === 12],
+  ["chart.html?type=labels", async (p) => (await p.$$("canvas.slm-layers")).length >= 1],
+  ["chart.html?type=legend", async (p) => (await p.$$(".slm-legend")).length >= 1],
+  ["chart.html?type=tooltip", async (p) => (await p.$$("canvas.slm-layers")).length >= 1],
+  ["?lang=en", async (p) => (await p.textContent("h1")).startsWith("Everything on a world map")],
+  ["map.html", async (p) => (await p.$$(".leaflet-container")).length === 1 && (await p.$$("canvas")).length >= 1],
+  ["map.html?theme=paper", async (p) => (await p.$$(".leaflet-container")).length === 1],
+]) {
+  const { ctx, page, errors, responses } = await open(path);
+  await page.waitForTimeout(500);
+  ok(`${path}: renders`, await check(page));
+  ok(`${path}: no errors, all 200`, errors.length === 0 && non200(responses).length === 0, errors.join(" | ") + JSON.stringify(non200(responses)));
+  await ctx.close();
+}
+// reduced motion: hero is static
+{
+  const { ctx, page, errors } = await open("", { reduced: true });
+  const a = await page.$eval("canvas[data-hero]", (c) => c.toDataURL().length);
+  await page.waitForTimeout(4500);
+  const b = await page.$eval("canvas[data-hero]", (c) => c.toDataURL().length);
+  ok("home reduced-motion: hero static", a === b);
+  ok("home reduced-motion: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+// 5. catalog.json + llms.txt
+{
+  const ctx = await browser.newContext();
+  const r1 = await ctx.request.get(BASE + "catalog.json");
+  const cat = await r1.json();
+  ok("catalog.json 200 + 42 charts", r1.status() === 200 && cat.charts.length === 42, `${cat.charts.filter((c) => c.status === "available").length} available`);
+  ok("catalog.json example URLs under base", cat.charts.every((c) => c.page.startsWith("/superlight-map/")));
+  const r2 = await ctx.request.get(BASE + "llms.txt");
+  const txt = await r2.text();
+  ok("llms.txt 200", r2.status() === 200 && txt.includes("# Superlight Map"), `${txt.length} chars, ${r2.headers()["content-type"]}`);
+  await ctx.close();
+}
+// 6. narrow viewport
+{
+  for (const path of ["", "chart.html?type=choropleth", "chart.html?type=heatmap", "map.html"]) {
+  const { ctx, page, errors } = await open(path, { width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(`mobile 390 ${path}: no horizontal overflow`, overflow <= 1, `${overflow}px`);
+  ok(`mobile ${path}: no errors`, errors.length === 0, errors.join(" | "));
+  await ctx.close();
+  }
+}
+await browser.close();
+server.close();
+console.log(results.join("\n"));
+console.log(bad.length ? `\n${bad.length} FAILED` : "\nALL PASS");
+process.exit(bad.length ? 1 : 0);

@@ -27,7 +27,8 @@ function thumbLayers(id: string, lang: Lang): Layer[] {
   if (id === "markers") Object.assign(s, { labels: false, shape: "byCategory" });
   if (id === "labels") Object.assign(s, { max: 14, size: 10.5 });
   if (id === "flows") Object.assign(s, { lineStyle: "pulse" });
-  if (id === "legend") Object.assign(s, { labels: false });
+  // The legend card shows a compact stepped legend: a full multi-legend panel is taller than a thumbnail.
+  if (id === "legend") return demoLayers("choropleth", { ...defaultState("choropleth"), classes: 4, smallCountryDots: false }, lang);
   return demoLayers(id, s, lang);
 }
 

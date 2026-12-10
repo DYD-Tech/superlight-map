@@ -203,3 +203,11 @@ code { font-family: var(--mono); font-size: 0.88em; color: #cfeaff; }
 .c-design-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px 22px; padding: 0; list-style: none; }
 .c-design-list li { display: grid; }
 .c-design-list span { color: var(--muted); font-size: 13px; }
+
+/* Narrow screens: grid children may shrink below their code blocks' width. */
+.h-steps > *, .c-main > *, .c-panel, .c-code, .h-hero > * { min-width: 0; }
+.h-steps pre, .c-code pre { max-width: 100%; }
+@media (max-width: 640px) {
+  .c-spec div { grid-template-columns: 1fr; }
+  .s-nav { flex-wrap: wrap; row-gap: 8px; }
+}
