@@ -81,6 +81,7 @@ export function mountShowcase(root: HTMLElement, search = typeof location !== "u
     <div class="slm-stage" id="map"></div>
     <aside class="slm-panel" ${showPanel ? "" : "hidden"} aria-label="地图样式">
       <header class="slm-panel__head">
+        <a class="slm-back" href="${import.meta.env.BASE_URL}" data-back>← 全部设计 · Gallery</a>
         <h1>Superlight Map</h1>
         <p>离线矢量底图 + 机构合作 / 引用网络 <span data-version>v${VERSION}</span></p>
       </header>

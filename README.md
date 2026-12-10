@@ -9,7 +9,7 @@ The repository has two parts / 仓库分两层：
 | | What it is / 是什么 | Where / 位置 |
 | --- | --- | --- |
 | **npm package / npm 包** | For developers: `superlight-map`, the map library | [`packages/superlight-map/`](packages/superlight-map/) |
-| **Showcase site / 展示网站** | A Vite app that imports the package through the pnpm workspace (`"superlight-map": "workspace:*"`) | [`web/`](web/) |
+| **Showcase site / 展示网站** | A two-page Vite app that imports the package through the pnpm workspace (`"superlight-map": "workspace:*"`): `index.html` is a gallery of 12 map designs, `map.html` is the full interactive map (`?theme=&line=&palette=`). 首页陈列 12 种设计，点开进入完整地图 | [`web/`](web/) |
 
 The layout follows the ScholarNet monorepo. 目录结构参照 ScholarNet monorepo。
 

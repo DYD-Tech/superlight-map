@@ -100,6 +100,21 @@ describe("flow network", () => {
     expect(targets[0].tabIndex).toBe(0);
   });
 
+  it("makes a still preview with interactive: false", () => {
+    view = new MapView(makeContainer(), { theme: "nightfall", network: sampleNetwork(), interactive: false, minZoom: 0, zoom: 0.4, labels: false });
+    const map = view.getLeafletMap();
+    expect(container.querySelectorAll("canvas.slm-flow")).not.toHaveLength(0);
+    expect(container.querySelectorAll(".leaflet-marker-icon")).toHaveLength(0);
+    expect(container.querySelector(".leaflet-control-zoom")).toBeNull();
+    expect(container.classList.contains("slm-map--static")).toBe(true);
+    expect(map.dragging.enabled()).toBe(false);
+    expect(map.scrollWheelZoom.enabled()).toBe(false);
+    expect(map.keyboard.enabled()).toBe(false);
+    // jsdom has no 3D transforms, so Leaflet snaps to whole zooms here; browsers keep 0.4.
+    expect(map.getMinZoom()).toBe(0);
+    expect(map.getZoom()).toBeLessThan(1);
+  });
+
   it("uses a motion canvas only for the animated style without reduced motion", () => {
     view = new MapView(makeContainer(), { theme: "hologram", network: sampleNetwork(), lineStyle: "pulse", reducedMotion: false });
     expect(view.getLineStyle()).toBe("pulse");

@@ -33,6 +33,15 @@ export interface MapViewOptions {
   layer?: NetworkLayer;
   /** Force reduced motion on or off; default follows prefers-reduced-motion. */
   reducedMotion?: boolean;
+  /**
+   * Default true. False makes a still preview: no pan, zoom, hover, popups,
+   * keyboard targets or zoom buttons (e.g. gallery thumbnails).
+   */
+  interactive?: boolean;
+  /** Lowest zoom allowed. Default 1; small previews may need less to fit the world. */
+  minZoom?: number;
+  /** Draw institution labels. Default true. */
+  labels?: boolean;
 }
 
 /**
@@ -54,6 +63,8 @@ export class MapView {
   private layer: NetworkLayer;
   private reducedOverride: boolean | undefined;
   private flowLayer: FlowCanvasLayer | null = null;
+  private readonly interactive: boolean;
+  private readonly labels: boolean;
   private scene: FlowScene | null = null;
   private focus: FlowFocus | null = null;
   private keyboardFocus: string | null = null;
@@ -68,6 +79,8 @@ export class MapView {
 
   constructor(container: HTMLElement, options: MapViewOptions = {}) {
     container.classList.add("slm-map");
+    this.interactive = options.interactive ?? true;
+    this.labels = options.labels ?? true;
     this.theme = options.theme ? (typeof options.theme === "string" ? themeById(options.theme) : options.theme) : null;
     this.basemapOverrides = { ...options.basemap };
     this.style = this.composeBasemap();
@@ -78,12 +91,16 @@ export class MapView {
     this.map = L.map(container, {
       center: options.center ?? [22, 8],
       zoom: options.zoom ?? 2,
-      zoomSnap: 0.25,
+      zoomSnap: this.interactive ? 0.25 : 0,
       zoomDelta: 0.5,
-      minZoom: 1,
+      minZoom: options.minZoom ?? 1,
       maxZoom: 8,
       worldCopyJump: true,
+      ...(this.interactive
+        ? {}
+        : { dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomControl: false }),
     });
+    container.classList.toggle("slm-map--static", !this.interactive);
     this.map.attributionControl.setPrefix("");
     this.map.attributionControl.addAttribution("Natural Earth (public domain)");
     this.basemap = installBasemap(this.map);
@@ -219,14 +236,15 @@ export class MapView {
           lineStyle: this.lineStyle,
           zoom: this.map.getZoom(),
           focus: this.focus,
+          labels: this.labels,
         });
         if (lineStyleById(this.lineStyle).animated && this.isReducedMotion()) {
           drawFlowMotion(ctx, this.scene, { flow, time: 0, frozen: true });
         }
       });
-      this.map.on("mousemove", this.onMouseMove).on("mouseout", this.onMouseOut).on("click", this.onClick);
+      if (this.interactive) this.map.on("mousemove", this.onMouseMove).on("mouseout", this.onMouseOut).on("click", this.onClick);
     }
-    this.addHitTargets(network);
+    if (this.interactive) this.addHitTargets(network);
     this.syncMotion();
     this.flowLayer.schedule();
   }

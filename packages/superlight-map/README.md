@@ -26,7 +26,7 @@ view.setLineStyle("tube");
 
 ## API
 
-- `new MapView(container, { center?, zoom?, theme?, basemap?, network?, lineStyle?, palette?, layer?, reducedMotion? })`
+- `new MapView(container, { center?, zoom?, theme?, basemap?, network?, lineStyle?, palette?, layer?, reducedMotion?, interactive?, minZoom?, labels? })`; `interactive: false` makes a still preview (no pan/zoom, hover, popups or keyboard targets), `minZoom` defaults to 1, `labels: false` hides institution labels
 - `view.setTheme(id | MapTheme)`, `setNetwork(network | null)`, `setLineStyle(id)`, `setPalette(id)`, `setLayer(layer)`, `setReducedMotion(bool | undefined)`, `focusOn({ nodeId? , edgeKey? } | null)`
 - `view.getTheme()`, `getLineStyle()`, `getPalette()`, `isReducedMotion()`, `getScene()`, `getFlowTheme()`
 - `view.addPoint([lat, lng], { label?, radiusPx?, color? })` / `view.clearPoints()`: overlay points.

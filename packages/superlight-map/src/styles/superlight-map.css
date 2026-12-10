@@ -76,3 +76,6 @@
 @media (prefers-reduced-motion: reduce) {
   .slm-node-hit::before { transition: none; }
 }
+
+/* Still previews (interactive: false): no pointer affordances. */
+.slm-map--static, .slm-map--static .leaflet-interactive { cursor: inherit; }
