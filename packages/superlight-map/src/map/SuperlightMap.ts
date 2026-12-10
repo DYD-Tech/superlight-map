@@ -73,7 +73,7 @@ export class SuperlightMap {
   private readonly interactive: boolean;
   private reducedOverride: boolean | undefined;
   private lang: Lang;
-  private readonly legendPos: SuperlightMapOptions["legend"];
+  private legendPos: SuperlightMapOptions["legend"];
   private legendEl: HTMLElement | null = null;
   private tooltip: Tooltip | null = null;
   private hovered: HitResult | null = null;
@@ -301,6 +301,14 @@ export class SuperlightMap {
     }
     this.legendEl.setAttribute("style", surfaceVars(themeBase(this.theme)));
     this.legendEl.innerHTML = specs.map(legendHtml).join("");
+  }
+
+  /** Move the legend to another corner, or hide it with false. */
+  setLegendPosition(pos: SuperlightMapOptions["legend"]): void {
+    this.legendPos = pos;
+    this.legendEl?.remove();
+    this.legendEl = null;
+    this.renderLegend();
   }
 
   /** The legend element (null when no layer has a legend or legends are off). */

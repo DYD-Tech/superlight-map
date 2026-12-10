@@ -184,6 +184,16 @@ describe("still engine (renderStill)", () => {
     expect(layer.hitTest(sg)?.title).toBe("新加坡");
   });
 
+  it("rounds breaks to integers for count data, keeps them for fractional data", () => {
+    const counts = new ChoroplethLayer({ data: COUNTRIES, classes: 5 }).breaks();
+    expect(counts.every(Number.isInteger)).toBe(true);
+    expect([...counts].sort((a, b) => a - b)).toEqual(counts);
+    const rates = new ChoroplethLayer({ data: COUNTRIES.map((d) => ({ ...d, value: d.value / 7 })), classes: 5 }).breaks();
+    expect(rates.some((b) => !Number.isInteger(b))).toBe(true);
+    const fixed = new ChoroplethLayer({ data: COUNTRIES, method: "threshold", thresholds: [10.5, 99.5] }).breaks();
+    expect(fixed).toEqual([10.5, 99.5]);
+  });
+
   it("builds a stepped legend with no-data and the small-country note", () => {
     const layer = new ChoroplethLayer({ data: COUNTRIES, title: "合作论文数", classes: 4 });
     const spec = layer.legend(THEMES[0], "zh")!;

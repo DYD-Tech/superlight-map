@@ -94,7 +94,13 @@ export class ChoroplethLayer extends BaseLayer<ChoroplethOptions> {
   /** Class breaks for the current data and options. */
   breaks(): number[] {
     const o = this.options;
-    return classBreaks(o.data.filter((d) => resolveCountry(d.code) || /^\d{6}$/.test(String(d.code))).map((d) => d.value), o.classes ?? 5, o.method ?? "quantile", o.thresholds);
+    const values = o.data.filter((d) => resolveCountry(d.code) || /^\d{6}$/.test(String(d.code))).map((d) => d.value);
+    const raw = classBreaks(values, o.classes ?? 5, o.method ?? "quantile", o.thresholds);
+    // Integer data (counts) gets integer breaks, so the legend reads "57 – 114", not "56.8 – 114".
+    if (o.method === "threshold" || !values.every((v) => !Number.isFinite(v) || Number.isInteger(v))) return raw;
+    const out: number[] = [];
+    for (const b of raw.map(Math.round)) if (out.length === 0 || b > out[out.length - 1]) out.push(b);
+    return out;
   }
 
   colors(light: boolean): string[] {
