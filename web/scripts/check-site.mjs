@@ -11,6 +11,8 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(process.env.PLAYWRIGHT_CORE || "/workspace/scholarnet/web/package.json");
 const { chromium } = require("playwright-core");
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "../dist");
+const N_AVAILABLE = JSON.parse(readFileSync(join(DIST, "catalog.json"), "utf8")).charts.filter((c) => c.status === "available").length;
+const N_PLANNED = 42 - N_AVAILABLE;
 const PREFIX = "/superlight-map/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".txt": "text/plain; charset=utf-8" };
 const server = createServer((req, res) => {
@@ -61,15 +63,15 @@ const offsite = (rs) => rs.filter(([, u]) => !u.startsWith("http://127.0.0.1") &
   await page.waitForTimeout(400);
   const ms = await page.$$eval("canvas[data-thumb]", (cs) => cs.map((c) => [c.dataset.thumb, Number(c.dataset.paintMs ?? NaN), c.width, c.height]));
   const painted = ms.filter((m) => !Number.isNaN(m[1]));
-  ok("home: 7 live thumbnails painted", painted.length === 7, ms.map((m) => `${m[0]} ${m[1]}ms ${m[2]}×${m[3]}`).join(", "));
+  ok(`home: ${N_AVAILABLE} live thumbnails painted`, painted.length === N_AVAILABLE, ms.map((m) => `${m[0]} ${m[1]}ms ${m[2]}×${m[3]}`).join(", "));
   ok("home: thumbnail paint < 60 ms each", painted.every((m) => m[1] < 60), `max ${Math.max(...painted.map((m) => m[1])).toFixed(1)} ms`);
-  ok("home: 35 planned cards without canvas", (await page.$$eval(".h-card--planned", (e) => e.filter((x) => !x.querySelector("canvas")).length)) === 35);
+  ok(`home: ${N_PLANNED} planned cards without canvas`, (await page.$$eval(".h-card--planned", (e) => e.filter((x) => !x.querySelector("canvas")).length)) === N_PLANNED);
   const nonblank = await page.$eval('canvas[data-thumb="choropleth"]', (c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 120) n++; return n; });
   ok("home: choropleth thumbnail has content", nonblank > 1000, `${nonblank} bright px`);
   // filters
   await page.click('[data-filter="status"] button[data-value="available"]');
   const vis = () => page.$$eval(".h-card", (cs) => cs.filter((c) => !c.hidden).map((c) => c.dataset.chart));
-  ok("home: status filter → 7", (await vis()).length === 7);
+  ok(`home: status filter → ${N_AVAILABLE}`, (await vis()).length === N_AVAILABLE);
   ok("home: filter in URL", page.url().includes("status=available"));
   await page.click('[data-filter="status"] button[data-value="all"]');
   await page.click('.h-chip[data-family="flows"]');
@@ -254,7 +256,7 @@ async function hoverCost(path) {
   const p95 = samples.length ? samples[Math.min(samples.length - 1, Math.floor(samples.length * 0.95))] : 0;
   return { repaints: samples.length, p95, median: samples[Math.floor(samples.length / 2)] ?? 0 };
 }
-for (const path of ["chart.html?type=flows", "chart.html?type=choropleth", "chart.html?type=proportional"]) {
+for (const path of ["chart.html?type=flows", "chart.html?type=choropleth", "chart.html?type=proportional", "chart.html?type=heatmap", "chart.html?type=hexbin"]) {
   const f = await panFps(path);
   perf[path] = { panFps: +f.fps.toFixed(1), panPaintMs: +f.avgPaintMs.toFixed(2) };
   ok(`perf ${path}: pan ≥ 30 fps`, f.fps >= 30, `${f.fps.toFixed(1)} fps, ${f.paints} repaints, ${f.avgPaintMs.toFixed(2)} ms/paint`);

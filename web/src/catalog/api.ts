@@ -6,105 +6,29 @@
  */
 import { CITIES, COUNTRY_PAPERS, INSTITUTIONS } from "../data/demoData";
 
-export type Bi = { zh: string; en: string };
+import {
+  b,
+  themeControl,
+  langControl,
+  WORLD,
+  q,
+  rows,
+  HEADER,
+  hostBlock,
+  FOOTER,
+  SEQ_SCHEMES,
+  DIV_SCHEMES,
+  CAT_SCHEMES,
+  LINE_STYLE_OPTIONS,
+  PALETTE_OPTIONS,
+  type ChartApi,
+  type DemoState,
+} from "./apiKit";
+import { API_M2, EXAMPLES_M2 } from "./m2";
 
-export interface FieldDoc {
-  name: string;
-  type: string;
-  required: boolean;
-  description: Bi;
-}
+export * from "./apiKit";
 
-export interface OptionDoc {
-  name: string;
-  type: string;
-  default: string;
-  description: Bi;
-}
-
-export interface ControlDef {
-  key: string;
-  label: Bi;
-  kind: "select" | "range" | "toggle";
-  options?: { value: string; label: Bi }[];
-  min?: number;
-  max?: number;
-  step?: number;
-  default: string | number | boolean;
-}
-
-export type DemoState = Record<string, string | number | boolean>;
-
-export interface ChartApi {
-  id: string;
-  /** Layer class to import. */
-  layerClass: string;
-  fields: FieldDoc[];
-  options: OptionDoc[];
-  controls: ControlDef[];
-  /** Notes on data (Chinese and English). */
-  dataNotes: Bi;
-  /** Default view for the demo. */
-  view: { center: [number, number]; zoom: number };
-}
-
-const b = (zh: string, en: string): Bi => ({ zh, en });
-
-export const THEME_IDS = ["hologram", "nightfall", "paper"] as const;
-export const THEME_OPTIONS = [
-  { value: "hologram", label: b("全息", "Hologram") },
-  { value: "nightfall", label: b("夜幕", "Nightfall") },
-  { value: "paper", label: b("素纸", "Paper") },
-];
-export const SEQ_SCHEMES = [
-  { value: "aurora", label: b("极光", "Aurora") },
-  { value: "ocean", label: b("深海", "Ocean") },
-  { value: "violet", label: b("紫晶", "Violet") },
-  { value: "ember", label: b("余烬", "Ember") },
-];
-export const DIV_SCHEMES = [
-  { value: "teal-coral", label: b("青珊瑚（发散）", "Teal–coral (diverging)") },
-  { value: "ocean-ember", label: b("海与火（发散）", "Ocean–ember (diverging)") },
-  { value: "mint-magenta", label: b("薄荷品红（发散）", "Mint–magenta (diverging)") },
-];
-export const CAT_SCHEMES = [
-  { value: "neon", label: b("霓虹", "Neon") },
-  { value: "soft", label: b("柔和", "Soft") },
-];
-export const LINE_STYLE_OPTIONS = [
-  { value: "pulse", label: b("流光（动画）", "Pulse (animated)") },
-  { value: "cartographic", label: b("制图流向", "Cartographic") },
-  { value: "needle", label: b("渐变锥线", "Needle") },
-  { value: "bundle", label: b("汇流束", "Bundle") },
-  { value: "circuit", label: b("电路走线", "Circuit") },
-  { value: "survey", label: b("测绘线", "Survey") },
-  { value: "tube", label: b("地铁线", "Tube") },
-];
-export const PALETTE_OPTIONS = [
-  { value: "mint-sky", label: b("薄荷天际", "Mint sky") },
-  { value: "azure-cyan", label: b("深海", "Azure cyan") },
-  { value: "ice-teal", label: b("冰晶", "Ice teal") },
-  { value: "electric-ice", label: b("电蓝冰白", "Electric ice") },
-  { value: "aqua-lime", label: b("青柠", "Aqua lime") },
-  { value: "coral-cyan", label: b("珊瑚青", "Coral cyan") },
-];
-
-const themeControl: ControlDef = { key: "theme", label: b("主题", "Theme"), kind: "select", options: THEME_OPTIONS, default: "hologram" };
-const langControl: ControlDef = {
-  key: "legend",
-  label: b("图例位置", "Legend"),
-  kind: "select",
-  options: [
-    { value: "bottom-left", label: b("左下", "Bottom left") },
-    { value: "bottom-right", label: b("右下", "Bottom right") },
-    { value: "top-right", label: b("右上", "Top right") },
-  ],
-  default: "bottom-left",
-};
-
-const WORLD = { center: [24, 10] as [number, number], zoom: 2 };
-
-export const CHART_API: Record<string, ChartApi> = {
+const P0_API: Record<string, ChartApi> = {
   choropleth: {
     id: "choropleth",
     layerClass: "ChoroplethLayer",
@@ -389,6 +313,8 @@ export const CHART_API: Record<string, ChartApi> = {
   },
 };
 
+export const CHART_API: Record<string, ChartApi> = { ...P0_API, ...API_M2 };
+
 export function defaultState(id: string): DemoState {
   const api = CHART_API[id];
   const out: DemoState = {};
@@ -396,34 +322,12 @@ export function defaultState(id: string): DemoState {
   return out;
 }
 
-// ── AI-ready examples ─────────────────────────────────────
-
-const q = (v: unknown) => JSON.stringify(v);
-const rows = <T,>(items: T[], f: (x: T) => string, n: number) => items.slice(0, n).map((x) => `  ${f(x)},`).join("\n");
-
-const HEADER = (classes: string[]) => `// Superlight Map example: complete and self-contained.
-// HTML: <div id="map" style="height: 480px"></div>
-import { SuperlightMap, ${classes.join(", ")} } from "superlight-map";
-import "superlight-map/style.css";
-`;
-
-const hostBlock = (s: DemoState, view: { center: [number, number]; zoom: number }, extra = "") => `const map = new SuperlightMap(document.getElementById("map")!, {
-  theme: ${q(s.theme ?? "hologram")}, // "hologram" 全息 | "nightfall" 夜幕 | "paper" 素纸 (light, print)
-  center: ${q(view.center)}, // [lat, lng]
-  zoom: ${view.zoom},
-  legend: ${q(s.legend ?? "bottom-left")}, // "bottom-left" | "bottom-right" | "top-left" | "top-right" | false
-  lang: ${q(s.uiLang ?? "zh")}, // built-in legend / tooltip strings: "zh" | "en"${extra}
-});`;
-
-const FOOTER = `
-// PNG of the current view (2×, with legend): await map.downloadPNG("map.png");
-`;
-
 /** The complete example for a chart type with the given control state. */
 export function exampleCode(id: string, state: DemoState = defaultState(id)): string {
   const s = { ...defaultState(id), ...state };
   const api = CHART_API[id];
   if (!api) return "";
+  if (EXAMPLES_M2[id]) return EXAMPLES_M2[id](s, api);
   switch (id) {
     case "choropleth":
       return `${HEADER(["ChoroplethLayer"])}

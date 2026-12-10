@@ -156,8 +156,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "pulse",
@@ -176,8 +176,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "low",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "chart-marker",
@@ -196,8 +196,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "heatmap",
@@ -216,8 +216,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "hexbin",
@@ -236,8 +236,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "grid",
@@ -256,8 +256,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "low",
     "priority": "P2",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "contour",

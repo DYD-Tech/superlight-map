@@ -9,8 +9,11 @@ import { mountChartPage } from "../src/components/ChartPage";
 import { matches, mountHome, readFilters } from "../src/components/Home";
 import { withLang } from "../src/i18n";
 
+const AVAILABLE = CHARTS.filter((c) => c.status === "available").map((c) => c.id);
+expect(AVAILABLE.length).toBeGreaterThanOrEqual(7);
+
 describe("chart registry", () => {
-  it("lists 42 chart types in 11 families with the 7 P0 types available", () => {
+  it("lists 42 chart types in 11 families with every P0 type available", () => {
     expect(FAMILIES).toHaveLength(11);
     expect(CHARTS).toHaveLength(42);
     expect(new Set(CHARTS.map((c) => c.id)).size).toBe(42);
@@ -83,13 +86,13 @@ describe("AI-ready examples, catalog.json and llms.txt", () => {
     expect(choro.data?.fields.map((f) => f.name)).toEqual(["code", "value"]);
     expect(choro.options?.some((o) => o.name === "subdivisions")).toBe(true);
     expect(choro.page).toBe("/superlight-map/chart.html?type=choropleth");
-    const heat = cat.charts.find((c) => c.id === "heatmap")!;
+    const heat = cat.charts.find((c) => c.id === "contour")!;
     expect(heat.status).toBe("planned");
     expect("example" in heat).toBe(false);
     expect(JSON.parse(JSON.stringify(cat)).charts).toHaveLength(42);
     const txt = buildLlmsTxt("/superlight-map/", VERSION);
-    expect(txt).toContain("## Available (7)");
-    expect(txt).toContain("## Planned (35, do not call)");
+    expect(txt).toContain(`## Available (${AVAILABLE.length})`);
+    expect(txt).toContain(`## Planned (${42 - AVAILABLE.length}, do not call)`);
     expect(txt).toContain("SVG / PDF export is not available");
   });
 });
@@ -109,13 +112,13 @@ describe("homepage", () => {
   it("renders hero copy A, family navigation and a card per chart type", () => {
     const home = mount();
     expect(root.querySelector("h1")?.textContent).toBe("世界地图上的一切，都值得好好画");
-    expect(root.querySelector(".h-facts")?.textContent).toContain("7 种可用");
+    expect(root.querySelector(".h-facts")?.textContent).toContain(`${AVAILABLE.length} 种可用`);
     expect(root.querySelectorAll(".h-chip")).toHaveLength(12);
     expect(root.querySelectorAll(".h-card")).toHaveLength(42);
     expect(root.querySelectorAll(".h-card--planned canvas")).toHaveLength(0);
-    expect(root.querySelectorAll("canvas[data-thumb]")).toHaveLength(7);
+    expect(root.querySelectorAll("canvas[data-thumb]")).toHaveLength(AVAILABLE.length);
     // No IntersectionObserver in jsdom: all thumbnails painted at once with the still engine.
-    expect(home.painted.size).toBe(7);
+    expect(home.painted.size).toBe(AVAILABLE.length);
     const link = root.querySelector<HTMLAnchorElement>('.h-card[data-chart="choropleth"] a')!;
     expect(link.getAttribute("href")).toBe("/superlight-map/chart.html?type=choropleth");
     expect(root.querySelector('a[href="/superlight-map/catalog.json"]')).not.toBeNull();
@@ -129,11 +132,11 @@ describe("homepage", () => {
     const home = mount();
     const visible = () => [...root.querySelectorAll<HTMLElement>(".h-card")].filter((c) => !c.hidden).map((c) => c.dataset.chart);
     home.setFilters({ status: "available" });
-    expect(visible().sort()).toEqual(["choropleth", "flows", "labels", "legend", "markers", "proportional", "tooltip"]);
+    expect(visible().sort()).toEqual([...AVAILABLE].sort());
     home.setFilters({ status: "all", family: "areas" });
     expect(visible()).toHaveLength(5);
-    home.setFilters({ family: "all", q: "热力" });
-    expect(visible()).toEqual(["heatmap"]);
+    home.setFilters({ family: "all", q: "等值" });
+    expect(visible()).toEqual(["contour"]);
     home.setFilters({ q: "zzz" });
     expect(root.querySelector<HTMLElement>("[data-empty]")!.hidden).toBe(false);
     home.setFilters({ q: "", theme: "paper" });
@@ -190,11 +193,11 @@ describe("chart pages", () => {
   });
 
   it("shows only the spec for a planned type, with no demo", () => {
-    const page = mount("?type=heatmap");
+    const page = mount("?type=contour");
     expect(page.map).toBeNull();
     expect(root.querySelector("[data-map]")).toBeNull();
     expect(root.querySelector(".c-planned__badge")?.textContent).toContain("规划中");
-    expect(root.querySelector(".c-spec")?.textContent).toContain("核密度");
+    expect(root.querySelector(".c-spec")?.textContent).toContain("marching squares");
   });
 
   it("falls back to the choropleth for unknown ids and speaks English", () => {

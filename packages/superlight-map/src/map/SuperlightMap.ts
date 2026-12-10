@@ -145,6 +145,7 @@ export class SuperlightMap {
   addLayer<T extends Layer>(layer: T): T {
     this.layerList.push(layer);
     layer.invalidate = () => {
+      this.syncMotion();
       this.schedule();
       this.renderLegend();
     };

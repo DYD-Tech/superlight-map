@@ -11,6 +11,8 @@ import {
 import { SAMPLE_NETWORK } from "../data/sampleNetwork";
 import { CITIES, COUNTRY_PAPERS, INSTITUTIONS } from "../data/demoData";
 import { CHART_API, defaultState, type DemoState } from "./api";
+import { m2DemoLayers } from "./m2/demos";
+import type { ClusterBin } from "superlight-map";
 
 export type Lang = "zh" | "en";
 
@@ -91,7 +93,7 @@ export function demoLayers(id: string, state: DemoState = defaultState(id), lang
     case "tooltip":
       return [countries()];
   }
-  return [];
+  return m2DemoLayers(id, s, lang);
 }
 
 export const demoView = (id: string) => CHART_API[id]?.view ?? { center: [24, 10] as [number, number], zoom: 2 };
@@ -157,6 +159,17 @@ export function mountLayerDemo(el: HTMLElement, id: string, state: DemoState, la
     destroy: () => map.destroy(),
   };
 }
+
+// Cluster: click a cluster to zoom into its members.
+CUSTOM_DEMOS.cluster = (el, id, state, lang) => {
+  const handle: DemoHandle = mountLayerDemo(el, id, state, lang, {
+    onClick: (hit) => {
+      const bin = hit.datum as ClusterBin | undefined;
+      if (bin?.members && bin.members.length > 1) handle.map?.getLeafletMap().fitBounds(bin.bounds, { padding: [40, 40], maxZoom: 9 });
+    },
+  });
+  return handle;
+};
 
 /** Mount the live demo of a chart type (custom when registered, else the standard layer demo). */
 export function mountDemo(el: HTMLElement, id: string, state: DemoState, lang: Lang): DemoHandle {

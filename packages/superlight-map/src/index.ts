@@ -10,6 +10,11 @@ export { ProportionalLayer, type ProportionalOptions, type ProportionalDatum } f
 export { ChoroplethLayer, hasCountryPolygon, type ChoroplethOptions, type ChoroplethDatum } from "./layers/choropleth";
 export { LabelsLayer, type LabelsOptions, type LabelDatum } from "./layers/labels";
 export { FlowsLayer, type FlowsOptions } from "./layers/flows";
+export { ClusterLayer, type ClusterOptions, type ClusterDatum, type ClusterBin } from "./layers/cluster";
+export { PulseLayer, type PulseOptions, type PulseDatum } from "./layers/pulse";
+export { HeatmapLayer, type HeatmapOptions, type HeatDatum } from "./layers/heatmap";
+export { HexbinLayer, type HexbinOptions, type BinDatum, type Bin } from "./layers/hexbin";
+export { ChartMarkerLayer, type ChartMarkerOptions, type ChartMarkerDatum } from "./layers/chartMarker";
 export type { SymbolShape } from "./layers/shared";
 // Shared components and tokens
 export { legendHtml, drawLegends, surfaceVars, type LegendSpec } from "./core/legend";

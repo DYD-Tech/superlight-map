@@ -58,3 +58,9 @@ export function glow(ctx: Canvas2D, x: number, y: number, r: number, color: stri
 }
 
 export const inView = (x: number, y: number, r: number, w: number, h: number) => x + r >= 0 && y + r >= 0 && x - r <= w && y - r <= h;
+
+/** A theme font at another weight and size: fontAt("500 11px system-ui", 600, 13) → "600 13px system-ui". */
+export function fontAt(font: string, weight: number, size: number): string {
+  const family = font.replace(/^\s*(\d{3}\s+)?[\d.]+px\s*/, "") || "system-ui, sans-serif";
+  return `${weight} ${size}px ${family}`;
+}

@@ -2,6 +2,7 @@ import { renderStill, type Layer } from "superlight-map";
 import { defaultState } from "../catalog/api";
 import { FAMILIES, GLYPH, type ChartEntry } from "../catalog/charts";
 import { demoLayers } from "../catalog/demos";
+import { M2_THUMB_STATE } from "../catalog/m2/demos";
 import { esc, tr, withLang, type Lang } from "../i18n";
 
 /** Thumbnail state: like the demo defaults, but quieter (fewer labels). */
@@ -11,6 +12,7 @@ function thumbLayers(id: string, lang: Lang): Layer[] {
   if (id === "markers") Object.assign(s, { labels: false, shape: "byCategory" });
   if (id === "labels") Object.assign(s, { max: 14, size: 10.5 });
   if (id === "flows") Object.assign(s, { lineStyle: "pulse" });
+  Object.assign(s, M2_THUMB_STATE[id] ?? {});
   // The legend card shows a compact stepped legend: a full multi-legend panel is taller than a thumbnail.
   if (id === "legend") return demoLayers("choropleth", { ...defaultState("choropleth"), classes: 4, smallCountryDots: false }, lang);
   return demoLayers(id, s, lang);
