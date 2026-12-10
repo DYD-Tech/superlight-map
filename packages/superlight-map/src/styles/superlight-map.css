@@ -79,3 +79,79 @@
 
 /* Still previews (interactive: false): no pointer affordances. */
 .slm-map--static, .slm-map--static .leaflet-interactive { cursor: inherit; }
+
+/* Light theme (素纸 paper): print-like popups and controls. */
+.slm-map--light .leaflet-control-attribution {
+  background: rgba(250, 248, 243, 0.86) !important;
+  color: rgba(40, 42, 48, 0.7);
+}
+.slm-map--light .leaflet-popup-content-wrapper,
+.slm-map--light .leaflet-popup-tip {
+  background: #fffefb;
+  color: #1d1f24;
+  box-shadow: 0 0 0 1px rgba(40, 42, 48, 0.12), 0 8px 24px rgba(40, 36, 28, 0.16);
+}
+
+/* Layer canvas: the pointer becomes a hand over an item. */
+.slm-map--hit, .slm-map--hit .leaflet-interactive { cursor: pointer; }
+
+/* Legend panel (layers' LegendSpec rendered as DOM). Colours come from the
+   theme as --slm-* custom properties set on the element. */
+.slm-legend {
+  position: absolute;
+  z-index: 800;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--slm-surface, rgba(255, 255, 255, 0.92));
+  border: 1px solid var(--slm-surface-border, rgba(0, 0, 0, 0.12));
+  color: var(--slm-ink, #1d1f24);
+  font: 11.5px/1.45 var(--slm-sans, system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+.slm-legend--bottom-left { left: 10px; bottom: 22px; }
+.slm-legend--bottom-right { right: 10px; bottom: 22px; }
+.slm-legend--top-left { left: 54px; top: 10px; }
+.slm-legend--top-right { right: 10px; top: 10px; }
+.slm-legend__block + .slm-legend__block { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--slm-surface-border, rgba(0, 0, 0, 0.1)); }
+.slm-legend__title { margin: 0 0 5px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; }
+.slm-legend__items { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; color: var(--slm-ink-muted, #555); }
+.slm-legend__items li { display: flex; align-items: center; gap: 7px; }
+.slm-legend__swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.slm-legend__swatch--square { width: 14px; height: 10px; border-radius: 2px; }
+.slm-legend__swatch--line { width: 14px; height: 2.5px; border-radius: 2px; }
+.slm-legend__swatch--nodata {
+  background: repeating-linear-gradient(135deg, var(--h) 0 1px, transparent 1px 4px), var(--c);
+}
+.slm-legend__ramp { height: 8px; border-radius: 2px; width: 150px; }
+.slm-legend__ends { display: flex; justify-content: space-between; color: var(--slm-ink-muted, #555); width: 150px; }
+.slm-legend__sizes { display: block; color: var(--slm-ink-muted, #555); }
+.slm-legend__note { margin: 5px 0 0; color: var(--slm-ink-muted, #555); font-size: 10.5px; }
+.slm-legend__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Hover tooltip. */
+.slm-tooltip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 900;
+  min-width: 120px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--slm-surface, rgba(255, 255, 255, 0.95));
+  border: 1px solid var(--slm-surface-border, rgba(0, 0, 0, 0.12));
+  color: var(--slm-ink, #1d1f24);
+  font: 12px/1.45 var(--slm-sans, system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+.slm-tooltip[hidden] { display: none; }
+.slm-tooltip__title { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.slm-tooltip__chip { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.slm-tooltip__sub { color: var(--slm-ink-muted, #555); font-size: 11px; }
+.slm-tooltip__rows { margin-top: 4px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.slm-tooltip__rows th { padding: 1px 10px 1px 0; text-align: left; font-weight: 400; color: var(--slm-ink-muted, #555); }
+.slm-tooltip__rows td { padding: 1px 0; text-align: right; }

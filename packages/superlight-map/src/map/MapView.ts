@@ -1,13 +1,13 @@
 import L from "leaflet";
+import type { Layer } from "../core/layer";
+import { FlowsLayer } from "../layers/flows";
 import { applyPalette, DEFAULT_PALETTE, paletteById } from "./flow/palettes";
-import { FlowCanvasLayer } from "./flow/flowLayer";
 import { lineStyleById, type LineStyleId } from "./flow/lineStyles";
-import { drawFlowMotion, prefersReducedMotion } from "./flow/motion";
 import { shortInstitutionName } from "./flow/prepare";
-import { drawFlowNetwork, hitTestFlow, hitTestNode } from "./flow/render";
+import { hitTestFlow, hitTestNode } from "./flow/render";
 import type { FlowEdge, FlowFocus, FlowNetwork, FlowScene, FlowTheme, NetworkLayer } from "./flow/types";
-import { installBasemap, type BasemapHandle } from "./geoBasemap";
 import { DEFAULT_BASEMAP_STYLE, type BasemapStyle } from "./mapStyles";
+import { SuperlightMap } from "./SuperlightMap";
 import { DEFAULT_THEME, themeById, type MapTheme } from "./themes";
 
 export interface MapViewOptions {
@@ -48,10 +48,14 @@ export interface MapViewOptions {
  * A Leaflet world map with an offline vector basemap. Create one per container,
  * add overlays with {@link MapView.addPoint} or a flow network with
  * {@link MapView.setNetwork}, and call {@link MapView.destroy} when done.
+ *
+ * Since 0.2 this is a compatibility facade over {@link SuperlightMap} (the
+ * layer model): the network is a {@link FlowsLayer}, and other layers can be
+ * added with {@link MapView.addLayer}. Its API and behaviour are unchanged.
  */
 export class MapView {
+  private readonly host: SuperlightMap;
   private readonly map: L.Map;
-  private readonly basemap: BasemapHandle;
   private readonly overlays = L.layerGroup();
   private readonly hitLayer = L.layerGroup();
   private style: BasemapStyle;
@@ -61,17 +65,15 @@ export class MapView {
   private lineStyle: LineStyleId;
   private palette: string;
   private layer: NetworkLayer;
-  private reducedOverride: boolean | undefined;
-  private flowLayer: FlowCanvasLayer | null = null;
+  private flowLayer: FlowsLayer | null = null;
   private readonly interactive: boolean;
   private readonly labels: boolean;
-  private scene: FlowScene | null = null;
   private focus: FlowFocus | null = null;
   private keyboardFocus: string | null = null;
   private readonly media: MediaQueryList | null;
   private readonly onMediaChange = () => {
-    this.syncMotion();
-    this.flowLayer?.schedule();
+    this.host.refreshMotion();
+    this.host.schedule();
   };
   private readonly onMouseMove = (event: L.LeafletMouseEvent) => this.hover(event.containerPoint);
   private readonly onMouseOut = () => this.setFocus(null);
@@ -87,34 +89,48 @@ export class MapView {
     this.lineStyle = lineStyleById(options.lineStyle).id;
     this.palette = paletteById(options.palette).id;
     this.layer = options.layer ?? "both";
-    this.reducedOverride = options.reducedMotion;
-    this.map = L.map(container, {
-      center: options.center ?? [22, 8],
-      zoom: options.zoom ?? 2,
-      zoomSnap: this.interactive ? 0.25 : 0,
-      zoomDelta: 0.5,
-      minZoom: options.minZoom ?? 1,
-      maxZoom: 8,
-      worldCopyJump: true,
-      ...(this.interactive
-        ? {}
-        : { dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomControl: false }),
+    this.host = new SuperlightMap(container, {
+      center: options.center,
+      zoom: options.zoom,
+      theme: this.theme ?? themeById(DEFAULT_THEME),
+      interactive: this.interactive,
+      minZoom: options.minZoom,
+      reducedMotion: options.reducedMotion,
+      legend: false,
+      tooltip: false,
+      hover: false,
     });
-    container.classList.toggle("slm-map--static", !this.interactive);
-    this.map.attributionControl.setPrefix("");
-    this.map.attributionControl.addAttribution("Natural Earth (public domain)");
-    this.basemap = installBasemap(this.map);
-    this.basemap.apply(this.style);
+    this.map = this.host.map;
+    this.host.setBasemap(this.style);
     this.overlays.addTo(this.map);
     this.hitLayer.addTo(this.map);
     this.media = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     this.media?.addEventListener?.("change", this.onMediaChange);
-    container.classList.toggle("slm-map--dark", this.theme !== null);
+    container.classList.toggle("slm-map--dark", this.theme !== null && this.theme.kind !== "light");
     if (options.network) this.setNetwork(options.network);
   }
 
   private composeBasemap(): BasemapStyle {
     return { ...(this.theme?.basemap ?? DEFAULT_BASEMAP_STYLE), ...this.basemapOverrides };
+  }
+
+  /** The layer host (leaflet engine) behind this view. */
+  getHost(): SuperlightMap {
+    return this.host;
+  }
+
+  /** Add any layer (markers, choropleth …) above the basemap; the network stays on top. */
+  addLayer<T extends Layer>(layer: T): T {
+    this.host.addLayer(layer);
+    if (this.flowLayer) {
+      this.host.removeLayer(this.flowLayer);
+      this.host.addLayer(this.flowLayer);
+    }
+    return layer;
+  }
+
+  removeLayer(layer: Layer | string): void {
+    this.host.removeLayer(layer);
   }
 
   /** The underlying Leaflet map, for advanced use. */
@@ -145,16 +161,16 @@ export class MapView {
   setBasemapStyle(style: Partial<BasemapStyle>): void {
     this.basemapOverrides = { ...this.basemapOverrides, ...style };
     this.style = this.composeBasemap();
-    this.basemap.apply(this.style);
+    this.host.setBasemap(this.style);
   }
 
   /** Switch the dark theme ("hologram" | "nightfall" | a custom theme). */
   setTheme(theme: string | MapTheme): void {
     this.theme = typeof theme === "string" ? themeById(theme) : theme;
-    this.map.getContainer().classList.add("slm-map--dark");
     this.style = this.composeBasemap();
-    this.basemap.apply(this.style);
-    this.flowLayer?.schedule();
+    this.host.setTheme(this.theme);
+    this.map.getContainer().classList.toggle("slm-map--dark", this.theme.kind !== "light");
+    this.host.setBasemap(this.style);
   }
 
   getTheme(): string {
@@ -164,8 +180,8 @@ export class MapView {
   /** Switch how links are drawn; unknown ids fall back to the default. */
   setLineStyle(id: LineStyleId | string): void {
     this.lineStyle = lineStyleById(id).id;
+    this.flowLayer?.setOptions({ lineStyle: this.lineStyle });
     this.syncMotion();
-    this.flowLayer?.schedule();
   }
 
   getLineStyle(): LineStyleId {
@@ -175,7 +191,7 @@ export class MapView {
   /** Switch the link palette; unknown ids fall back to the default. */
   setPalette(id: string): void {
     this.palette = paletteById(id ?? DEFAULT_PALETTE).id;
-    this.flowLayer?.schedule();
+    this.flowLayer?.setOptions({ palette: this.palette });
   }
 
   getPalette(): string {
@@ -184,24 +200,22 @@ export class MapView {
 
   setLayer(layer: NetworkLayer): void {
     this.layer = layer;
-    this.flowLayer?.schedule();
+    this.flowLayer?.setOptions({ layer });
   }
 
   /** Force reduced motion on or off, or pass undefined to follow the system setting. */
   setReducedMotion(reduced: boolean | undefined): void {
-    this.reducedOverride = reduced;
-    this.syncMotion();
-    this.flowLayer?.schedule();
+    this.host.setReducedMotion(reduced);
   }
 
   /** True when motion is reduced: the animated style is drawn as a still frame. */
   isReducedMotion(): boolean {
-    return this.reducedOverride ?? prefersReducedMotion();
+    return this.host.isReducedMotion();
   }
 
   /** What the flow layer painted last (link centre lines and markers, in container px). */
   getScene(): FlowScene | null {
-    return this.scene;
+    return this.flowLayer?.scene ?? null;
   }
 
   /** Flow tokens of the current theme with the palette applied. */
@@ -215,38 +229,28 @@ export class MapView {
     this.focus = null;
     this.hitLayer.clearLayers();
     if (!network) {
-      this.flowLayer?.remove();
+      if (this.flowLayer) this.host.removeLayer(this.flowLayer);
       this.flowLayer = null;
-      this.scene = null;
       this.map.off("mousemove", this.onMouseMove).off("mouseout", this.onMouseOut).off("click", this.onClick);
       return;
     }
     if (!this.flowLayer) {
-      this.flowLayer = new FlowCanvasLayer(this.map, (ctx, width, height) => {
-        if (!this.network) return;
-        const flow = this.getFlowTheme();
-        const project = (lat: number, lng: number) => this.map.latLngToContainerPoint([lat, lng]);
-        this.scene = drawFlowNetwork(ctx, {
-          width,
-          height,
-          project,
-          flow,
-          network: this.network,
-          layer: this.layer,
-          lineStyle: this.lineStyle,
-          zoom: this.map.getZoom(),
-          focus: this.focus,
-          labels: this.labels,
-        });
-        if (lineStyleById(this.lineStyle).animated && this.isReducedMotion()) {
-          drawFlowMotion(ctx, this.scene, { flow, time: 0, frozen: true });
-        }
+      this.flowLayer = new FlowsLayer({
+        id: "network",
+        network,
+        lineStyle: this.lineStyle,
+        palette: this.palette,
+        layer: this.layer,
+        labels: this.labels,
+        focus: null,
       });
+      this.host.addLayer(this.flowLayer);
       if (this.interactive) this.map.on("mousemove", this.onMouseMove).on("mouseout", this.onMouseOut).on("click", this.onClick);
+    } else {
+      this.flowLayer.setOptions({ network, focus: null });
     }
     if (this.interactive) this.addHitTargets(network);
     this.syncMotion();
-    this.flowLayer.schedule();
   }
 
   /** Keyboard access: every institution is a focusable, invisible marker over its painted dot. */
@@ -299,19 +303,19 @@ export class MapView {
 
   private hover(p: L.Point): void {
     if (this.keyboardFocus) return;
-    const node = hitTestNode(this.scene, p);
+    const node = hitTestNode(this.getScene(), p);
     if (node) {
       this.setFocus({ nodeId: node.node.id });
       return;
     }
-    const hit = hitTestFlow(this.scene, p);
+    const hit = hitTestFlow(this.getScene(), p);
     this.setFocus(hit ? { edgeKey: hit.key } : null);
   }
 
   private click(event: L.LeafletMouseEvent): void {
-    const node = hitTestNode(this.scene, event.containerPoint);
+    const node = hitTestNode(this.getScene(), event.containerPoint);
     if (node) return; // the hit marker opens its own popup
-    const hit = hitTestFlow(this.scene, event.containerPoint);
+    const hit = hitTestFlow(this.getScene(), event.containerPoint);
     if (hit) L.popup().setLatLng(event.latlng).setContent(this.edgePopup(hit.edge)).openOn(this.map);
   }
 
@@ -320,20 +324,12 @@ export class MapView {
     if (same) return;
     this.focus = focus;
     this.map.getContainer().classList.toggle("slm-map--link-hover", Boolean(focus?.edgeKey));
-    this.flowLayer?.schedule();
+    this.flowLayer?.setOptions({ focus });
   }
 
-  /** Motion canvas only for the animated style without reduced motion. */
+  /** Motion canvas only for the animated style without reduced motion (the host decides). */
   private syncMotion(): void {
-    if (!this.flowLayer) return;
-    const animated = lineStyleById(this.lineStyle).animated && !this.isReducedMotion();
-    if (!animated) {
-      this.flowLayer.setMotion(null);
-      return;
-    }
-    this.flowLayer.setMotion((ctx, _w, _h, time) => {
-      if (this.scene) drawFlowMotion(ctx, this.scene, { flow: this.getFlowTheme(), time });
-    });
+    this.host.refreshMotion();
   }
 
   /** Focus one institution or link programmatically (null clears). */
@@ -343,9 +339,7 @@ export class MapView {
 
   destroy(): void {
     this.media?.removeEventListener?.("change", this.onMediaChange);
-    this.flowLayer?.remove();
-    this.basemap.destroy();
-    this.map.remove();
+    this.host.destroy();
   }
 }
 

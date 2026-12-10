@@ -1,4 +1,48 @@
 export { MapView, type MapViewOptions } from "./map/MapView";
+export { SuperlightMap, type SuperlightMapOptions, type ExportPngOptions } from "./map/SuperlightMap";
+export { renderStill, WORLD_BOUNDS, type RenderStillOptions, type StillResult, type CanvasLike } from "./still/renderStill";
+export { paintFrame, paintLayers, collectLegends, type FrameOptions } from "./still/frame";
+// Layer model
+export { BaseLayer, type Layer, type LayerContext, type HitResult, type Box } from "./core/layer";
+export { type Stage, type EngineId, mercatorProjector, mercatorPixel, fitBounds, stillStage } from "./core/stage";
+export { MarkersLayer, type MarkersOptions, type MarkerDatum } from "./layers/markers";
+export { ProportionalLayer, type ProportionalOptions, type ProportionalDatum } from "./layers/proportional";
+export { ChoroplethLayer, hasCountryPolygon, type ChoroplethOptions, type ChoroplethDatum } from "./layers/choropleth";
+export { LabelsLayer, type LabelsOptions, type LabelDatum } from "./layers/labels";
+export { FlowsLayer, type FlowsOptions } from "./layers/flows";
+export type { SymbolShape } from "./layers/shared";
+// Shared components and tokens
+export { legendHtml, drawLegends, surfaceVars, type LegendSpec } from "./core/legend";
+export { Tooltip, tooltipHtml } from "./core/tooltip";
+export { placeLabels, type LabelCandidate, type LabelStyle } from "./core/labelPlacement";
+export {
+  SCHEMES,
+  DEFAULT_SEQUENTIAL,
+  DEFAULT_DIVERGING,
+  DEFAULT_CATEGORICAL,
+  schemeById,
+  schemeColors,
+  schemeAt,
+  categoricalColors,
+  type ColorScheme,
+  type SchemeKind,
+} from "./core/schemes";
+export { classBreaks, classOf, jenks, sqrtRadius, sizeLegendValues, niceFloor, type ClassifyMethod } from "./core/scale";
+export { formatValue, type Lang, type FormatOptions } from "./core/format";
+export { hexToOklch, oklchToHex, mixOklch, ramp, withLightness, contrast, luminance } from "./core/color";
+export { resolveCountry, countryName, countryCentroid, countryFeature, smallRegionCentroid, allCountries, type CountryInfo } from "./core/countries";
+export {
+  resolveSubdivisions,
+  registerAdminPack,
+  unregisterAdminPacks,
+  adminPack,
+  isChinaView,
+  type Subdivisions,
+  type AdminPack,
+  type AdminLevel,
+  type SubdivisionResolution,
+} from "./core/subdivisions";
+export { drawBasemap } from "./core/basemapCanvas";
 export {
   installBasemap,
   landGeo,
