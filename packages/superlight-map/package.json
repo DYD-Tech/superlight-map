@@ -1,7 +1,7 @@
 {
   "name": "superlight-map",
-  "version": "0.1.0",
-  "description": "Lightweight embeddable Leaflet world map with an offline vector basemap (Natural Earth 110m, no online tiles).",
+  "version": "0.2.0",
+  "description": "Map visualization design library: markers, proportional symbols, choropleth, flows and labels on an offline world basemap (Natural Earth 110m, no online tiles), with themes, legends, tooltips, a still renderer and PNG export.",
   "type": "module",
   "license": "MIT",
   "author": "DYD-Tech",
@@ -16,7 +16,10 @@
     "world-map",
     "offline",
     "geojson",
-    "natural-earth"
+    "natural-earth",
+    "choropleth",
+    "flow-map",
+    "data-visualization"
   ],
   "sideEffects": [
     "*.css"

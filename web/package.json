@@ -1,16 +1,17 @@
 {
   "name": "superlight-map-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Superlight Map showcase site, built on the superlight-map package.",
+  "description": "Superlight Map site: bilingual gallery of map chart types, per-type pages, flow workbench, catalog.json and llms.txt.",
   "scripts": {
     "dev": "pnpm --filter superlight-map build && vite",
     "build": "pnpm --filter superlight-map build && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check:site": "node scripts/check-site.mjs"
   },
   "dependencies": {
     "superlight-map": "workspace:*"
