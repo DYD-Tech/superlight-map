@@ -5,7 +5,9 @@ export const REPO = "https://github.com/DYD-Tech/superlight-map";
 export const SCHOLARNET = "https://scholarnet.pages.dev/";
 
 /** Site header: brand, sections, language switch. */
-export function headerHtml(base: string, lang: Lang, current: "home" | "chart" | "map"): string {
+export type PageId = "home" | "chart" | "map" | "family" | "roadmap" | "cookbook";
+
+export function headerHtml(base: string, lang: Lang, current: PageId): string {
   const L = (zh: string, en: string) => tr(lang, zh, en);
   const link = (href: string, label: string, active = false) => `<a href="${withLang(href, lang)}"${active ? ' aria-current="page"' : ""}>${esc(label)}</a>`;
   return `
@@ -13,9 +15,10 @@ export function headerHtml(base: string, lang: Lang, current: "home" | "chart" |
       <a class="s-brand" href="${withLang(base, lang)}"><span class="s-brand__mark" aria-hidden="true"></span>Superlight Map</a>
       <nav aria-label="${L("站点导航", "Site")}">
         ${link(`${base}#gallery`, L("图库", "Gallery"), current === "home")}
-        ${link(`${base}chart.html?type=choropleth`, L("图型", "Chart types"), current === "chart")}
+        ${link(`${base}family.html`, L("图型族", "Families"), current === "family" || current === "chart")}
+        ${link(`${base}cookbook.html`, L("示例集", "Cookbook"), current === "cookbook")}
+        ${link(`${base}roadmap.html`, L("路线图", "Roadmap"), current === "roadmap")}
         ${link(`${base}map.html`, L("流向工作台", "Flow workbench"), current === "map")}
-        ${link(`${base}#use`, L("取用", "Use"))}
         <a href="${base}catalog.json" title="${L("机器可读的图型目录（给 AI）", "Machine-readable catalogue (for AI)")}">catalog.json</a>
         <a href="${REPO}" rel="noopener">GitHub</a>
         <button type="button" class="s-lang" data-lang-toggle aria-label="${L("切换到英文", "Switch to Chinese")}">${lang === "zh" ? "EN" : "中"}</button>

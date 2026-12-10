@@ -1,7 +1,7 @@
-import { SuperlightMap, type ChoroplethLayer, type Layer } from "superlight-map";
+import type { SuperlightMap } from "superlight-map";
 import { CHART_API, defaultState, exampleCode, type ControlDef, type DemoState } from "../catalog/api";
 import { CHARTS, FAMILIES, chartById, type ChartEntry } from "../catalog/charts";
-import { demoLayers, demoView } from "../catalog/demos";
+import { mountDemo, type DemoHandle } from "../catalog/demos";
 import { DESIGNS, designHref } from "../data/designs";
 import { esc, tr, withLang, type Lang } from "../i18n";
 import { bindCopy, bindLangToggle, footerHtml, headerHtml } from "./shell";
@@ -88,7 +88,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
     <main class="c-main">
       <nav class="c-crumbs" aria-label="${L("位置", "Breadcrumb")}">
         <a href="${withLang(`${base}#gallery`, lang)}">${L("图库", "Gallery")}</a> ›
-        <a href="${withLang(`${base}?family=${fam.id}#gallery`, lang)}">${esc(lang === "zh" ? fam.zh : fam.en)}</a> ›
+        <a href="${withLang(`${base}family.html?id=${fam.id}`, lang)}">${esc(lang === "zh" ? fam.zh : fam.en)}</a> ›
         <span aria-current="page">${esc(name)}</span>
       </nav>
       <header class="c-head">
@@ -105,7 +105,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
           ? `
       <section class="c-demo" aria-label="${L("实时演示", "Live demo")}">
         <div class="c-stage">
-          <div class="c-map" data-map></div>
+          <div class="c-map" data-map data-demo></div>
           <div class="c-toolbar">
             <button type="button" class="s-btn" data-export>${L("导出 PNG", "Export PNG")}</button>
             <span class="c-hint">${L("拖动、缩放，悬停查看数值", "Drag, zoom, hover for values")}</span>
@@ -208,38 +208,20 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
 
   // ── live demo ───────────────────────────────────────────
   const el = root.querySelector<HTMLElement>("[data-map]")!;
-  const view = demoView(entry.id);
-  let map: SuperlightMap | null = new SuperlightMap(el, {
-    theme: String(state.theme),
-    center: view.center,
-    zoom: view.zoom,
-    legend: (state.legend as "bottom-left") ?? "bottom-left",
-    lang: (state.uiLang as Lang) ?? lang,
-  });
-  page.map = map;
-  let layers: Layer[] = [];
   const statusEl = root.querySelector<HTMLElement>("[data-status]")!;
-  const rebuild = () => {
-    if (!map) return;
-    for (const l of layers) map.removeLayer(l);
-    layers = demoLayers(entry.id, state, lang);
-    for (const l of layers) map.addLayer(l);
-    map.setTheme(String(state.theme));
-    map.setLang(((state.uiLang as Lang) ?? lang) as Lang);
-    map.setLegendPosition((state.legend as "bottom-left") ?? "bottom-left");
-    const choro = layers.find((l) => l.type === "choropleth") as ChoroplethLayer | undefined;
-    const sub = choro?.subdivisionStatus();
-    if (entry.id === "choropleth" && sub) {
-      statusEl.hidden = false;
-      statusEl.textContent = sub.missingPack
-        ? L(
-            `省市级底图：想要${sub.wanted === "city" ? "市级" : "省级"}，但当前版本没有安装数据包，已按国家级绘制。`,
-            `Subdivisions: ${sub.wanted} level wanted, but no admin pack is installed in this version; drawn at country level.`,
-          )
-        : L(`省市级底图：${sub.requested === "auto" ? "自动，这份数据不是中国类，用国家级" : "关闭"}。`, `Subdivisions: ${sub.requested === "auto" ? "auto; not China data, country level" : "off"}.`);
-    }
+  let demo: DemoHandle | null = mountDemo(el, entry.id, state, lang);
+  let map = demo.map;
+  page.map = map;
+  const showStatus = () => {
+    const text = demo?.status() ?? null;
+    statusEl.hidden = !text;
+    statusEl.textContent = text ?? "";
   };
-  rebuild();
+  const rebuild = () => {
+    demo?.update(state);
+    showStatus();
+  };
+  showStatus();
   const codeEl = root.querySelector<HTMLElement>("#code")!;
   const syncUrl = () => {
     const url = new URL(location.href);
@@ -278,7 +260,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
     }
     apply();
   });
-  root.querySelector("[data-export]")!.addEventListener("click", () => void map?.downloadPNG(`superlight-map-${entry.id}.png`));
+  root.querySelector("[data-export]")!.addEventListener("click", () => void demo?.exportPNG(`superlight-map-${entry.id}.png`));
 
   page.state = () => state;
   page.setState = (s) => {
@@ -286,7 +268,8 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
     apply();
   };
   page.destroy = () => {
-    map?.destroy();
+    demo?.destroy();
+    demo = null;
     map = null;
   };
   return page;

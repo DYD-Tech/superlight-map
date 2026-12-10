@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { CHART_API, defaultState, exampleCode, type DemoState } from "../src/catalog/api";
+import { RECIPES } from "../src/catalog/recipes";
 
 describe("AI-ready examples typecheck", () => {
   it("compiles every example variant with strict TypeScript", () => {
@@ -27,6 +28,7 @@ describe("AI-ready examples typecheck", () => {
         for (const v of values) write(`${id}-${n++}.ts`, exampleCode(id, { ...defaultState(id), [c.key]: v } as DemoState));
       }
     }
+    for (const r of RECIPES) write(`recipe-${r.id}.ts`, r.code);
     const program = ts.createProgram(files, {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.ESNext,
@@ -35,8 +37,12 @@ describe("AI-ready examples typecheck", () => {
       noEmit: true,
       skipLibCheck: true,
       lib: ["lib.es2022.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
-      types: [],
-      paths: { "superlight-map": [resolve(__dirname, "../../packages/superlight-map/src/index.ts")] },
+      paths: {
+        "superlight-map": [resolve(__dirname, "../../packages/superlight-map/src/index.ts")],
+        "@napi-rs/canvas": [resolve(__dirname, "../../packages/superlight-map/node_modules/@napi-rs/canvas")],
+      },
+      types: ["node"],
+      typeRoots: [resolve(__dirname, "../node_modules/@types")],
     });
     const diags = ts
       .getPreEmitDiagnostics(program)

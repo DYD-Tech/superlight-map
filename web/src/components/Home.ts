@@ -1,7 +1,8 @@
-import { SCHEMES, renderStill, schemeColors, type Layer } from "superlight-map";
+import { SCHEMES, renderStill, schemeColors } from "superlight-map";
 import { CHART_API, THEME_OPTIONS, defaultState, exampleCode } from "../catalog/api";
-import { CHARTS, FAMILIES, type ChartEntry } from "../catalog/charts";
+import { CHARTS, FAMILIES, GLYPH, type ChartEntry } from "../catalog/charts";
 import { demoLayers } from "../catalog/demos";
+import { card, paintThumb } from "./cards";
 import { esc, tr, withLang, type Lang } from "../i18n";
 import { REPO, SCHOLARNET, bindCopy, bindLangToggle, footerHtml, headerHtml } from "./shell";
 
@@ -20,32 +21,6 @@ export interface Home {
   destroy(): void;
 }
 
-/** Thumbnail state: like the demo defaults, but quieter (fewer labels). */
-function thumbLayers(id: string, lang: Lang): Layer[] {
-  const s = { ...defaultState(id) };
-  if (id === "proportional") Object.assign(s, { labels: false, maxRadius: 18 });
-  if (id === "markers") Object.assign(s, { labels: false, shape: "byCategory" });
-  if (id === "labels") Object.assign(s, { max: 14, size: 10.5 });
-  if (id === "flows") Object.assign(s, { lineStyle: "pulse" });
-  // The legend card shows a compact stepped legend: a full multi-legend panel is taller than a thumbnail.
-  if (id === "legend") return demoLayers("choropleth", { ...defaultState("choropleth"), classes: 4, smallCountryDots: false }, lang);
-  return demoLayers(id, s, lang);
-}
-
-const GLYPH: Record<string, string> = {
-  points: "●",
-  density: "▦",
-  areas: "◩",
-  flows: "⤳",
-  networks: "⋈",
-  routes: "↝",
-  time: "◷",
-  "3d": "▲",
-  annotation: "✎",
-  specials: "◎",
-  composites: "▣",
-};
-
 export function readFilters(search: string): HomeFilters {
   const p = new URLSearchParams(search);
   const status = p.get("status");
@@ -63,29 +38,6 @@ export function matches(c: ChartEntry, f: HomeFilters): boolean {
   const q = f.q.trim().toLowerCase();
   if (q && ![c.id, c.name.zh, c.name.en, c.summary.zh, c.summary.en].some((s) => s.toLowerCase().includes(q))) return false;
   return true;
-}
-
-function card(c: ChartEntry, base: string, lang: Lang): string {
-  const L = (zh: string, en: string) => tr(lang, zh, en);
-  const fam = FAMILIES.find((f) => f.id === c.family)!;
-  const available = c.status === "available";
-  return `
-    <li class="h-card${available ? "" : " h-card--planned"}" data-chart="${c.id}" data-family="${c.family}" data-status="${c.status}">
-      <a class="h-card__link" href="${withLang(`${base}chart.html?type=${c.id}`, lang)}">
-        <div class="h-card__preview" aria-hidden="true">
-          ${available ? `<canvas data-thumb="${c.id}"></canvas>` : `<span class="h-card__glyph">${GLYPH[c.family] ?? "◇"}</span><span class="h-card__ms">${L("规划中", "Planned")} · ${c.milestone}</span>`}
-        </div>
-        <div class="h-card__body">
-          <h3>${esc(lang === "zh" ? c.name.zh : c.name.en)} <span>${esc(lang === "zh" ? c.name.en : c.name.zh)}</span></h3>
-          <p>${esc(lang === "zh" ? c.summary.zh : c.summary.en)}</p>
-          <ul class="h-card__meta">
-            <li class="h-tag h-tag--${c.status}">${available ? L("可用", "Available") : L("规划中", "Planned")}</li>
-            <li>${esc(lang === "zh" ? fam.zh : fam.en)}</li>
-            <li>${c.priority} · ${c.milestone}</li>
-          </ul>
-        </div>
-      </a>
-    </li>`;
 }
 
 /**
@@ -166,6 +118,7 @@ export function mountHome(root: HTMLElement, lang: Lang, base: string = import.m
           </div>
           <output class="h-count" data-count aria-live="polite"></output>
         </div>
+        <p class="h-famlink"><a href="${withLang(`${base}family.html`, lang)}">${L("按图型族浏览：每族要回答的问题和设计规则 →", "Browse by family: the question each answers and its design rules →")}</a></p>
         <ul class="h-grid">${CHARTS.map((c) => card(c, base, lang)).join("")}</ul>
         <p class="h-empty" data-empty hidden>${L("没有符合条件的图型。", "No chart types match.")}</p>
       </section>
@@ -217,6 +170,7 @@ pnpm build:pkg   # packages/superlight-map/dist</code></pre>
         <ul class="h-ai">
           <li><a href="${base}catalog.json"><code>catalog.json</code></a> ${L("全部图型：状态、数据字段、选项、完整示例（JSON）", "every chart type: status, data fields, options, complete example (JSON)")}</li>
           <li><a href="${base}llms.txt"><code>llms.txt</code></a> ${L("给大模型的入口说明和全部示例（纯文本）", "entry point for language models with every example (plain text)")}</li>
+          <li><a href="${withLang(`${base}cookbook.html`, lang)}">${L("示例集", "Cookbook")}</a> ${L("按任务组织的完整示例：学者地图、论文插图、Node 出图、联动列表等", "complete task recipes: scholar map, paper figure, Node images, linked list and more")}</li>
           <li><a href="${withLang(`${base}map.html`, lang)}">${L("流向工作台", "Flow workbench")}</a> ${L("（原 map.html，旧链接继续可用）", "(the former map.html; old links still work)")}</li>
         </ul>
       </section>
@@ -245,7 +199,7 @@ pnpm build:pkg   # packages/superlight-map/dist</code></pre>
       <section class="s-section h-roadmap" aria-labelledby="rm-title">
         <div class="s-section__head">
           <h2 id="rm-title">${L("路线图", "Roadmap")} <span>Roadmap</span></h2>
-          <p>${L("按里程碑统计“已可用 / 计划数”，由图型注册表生成。", "Available / planned per milestone, counted from the chart registry.")}</p>
+          <p>${L("按里程碑统计“已可用 / 计划数”，由图型注册表生成。", "Available / planned per milestone, counted from the chart registry.")} <a href="${withLang(`${base}roadmap.html`, lang)}">${L("完整路线图 →", "Full roadmap →")}</a></p>
         </div>
         <ol class="h-ms">${milestones.join("")}</ol>
       </section>
@@ -319,7 +273,7 @@ pnpm build:pkg   # packages/superlight-map/dist</code></pre>
     const box = canvas.parentElement!;
     const width = box.clientWidth || 360;
     const height = box.clientHeight || Math.round(width * 0.62);
-    const r = renderStill(canvas, { width, height, theme: f.theme, layers: thumbLayers(id, lang), lang, legend: id === "legend" });
+    const r = paintThumb(canvas, id, width, height, f.theme, lang);
     painted.set(id, r.ms);
     canvas.dataset.paintMs = r.ms.toFixed(1);
     canvas.closest(".h-card")?.classList.add("is-live");

@@ -5,6 +5,7 @@
  */
 import { CHART_API, defaultState, exampleCode } from "./api";
 import { CHARTS, FAMILIES } from "./charts";
+import { RECIPES } from "./recipes";
 
 export const CATALOG_SCHEMA_VERSION = 1;
 
@@ -27,6 +28,7 @@ export function buildCatalog(base: string, version: string) {
     },
     themes: ["hologram", "nightfall", "paper"],
     families: FAMILIES,
+    recipes: RECIPES.map((r) => ({ id: r.id, title: r.title, problem: r.problem, charts: r.charts, page: `${base}cookbook.html#${r.id}`, code: r.code.trim() })),
     charts: CHARTS.map((c) => {
       const api = CHART_API[c.id];
       const available = c.status === "available" && Boolean(api);
@@ -83,8 +85,16 @@ ${available.map((c) => `- ${c.id}: ${c.name.en} / ${c.name.zh}. ${c.summary.en} 
 
 ${planned.map((c) => `- ${c.id}: ${c.name.en} / ${c.name.zh} (${c.milestone})`).join("\n")}
 
+## Cookbook (${RECIPES.length} recipes, ${base}cookbook.html)
+
+${RECIPES.map((r) => `- ${r.id}: ${r.title.en}. ${r.problem.en}`).join("\n")}
+
 ## Examples
 
 ${available.map((c) => `### ${c.id}\n\n\`\`\`ts\n${exampleCode(c.id, defaultState(c.id)).trim()}\n\`\`\``).join("\n\n")}
+
+## Recipes
+
+${RECIPES.map((r) => `### ${r.id}: ${r.title.en}\n\n\`\`\`ts\n${r.code.trim()}\n\`\`\``).join("\n\n")}
 `;
 }

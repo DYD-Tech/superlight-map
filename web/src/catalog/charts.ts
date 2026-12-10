@@ -958,3 +958,119 @@ export const CHARTS: ChartEntry[] = [
 
 export const chartById = (id: string | null | undefined): ChartEntry | undefined => CHARTS.find((c) => c.id === id);
 export const familyById = (id: string): Family | undefined => FAMILIES.find((f) => f.id === id);
+
+/** One glyph per family (planned-card placeholders and family chips). */
+export const GLYPH: Record<string, string> = {
+  points: "●",
+  density: "▦",
+  areas: "◩",
+  flows: "⤳",
+  networks: "⋈",
+  routes: "↝",
+  time: "◷",
+  "3d": "▲",
+  annotation: "✎",
+  specials: "◎",
+  composites: "▣",
+};
+
+export interface FamilyIntro {
+  /** What the family answers, one sentence. */
+  question: { zh: string; en: string };
+  /** Shared design rules of the family. */
+  rules: { zh: string[]; en: string[] };
+  /** How to choose between members. */
+  choose: { zh: string; en: string };
+}
+
+/** Family pages (family.html?id=…): the question each family answers and its shared rules. */
+export const FAMILY_INTROS: Record<FamilyId, FamilyIntro> = {
+  points: {
+    question: { zh: "东西在哪里、各有多少？", en: "Where are things, and how many of each?" },
+    rules: {
+      zh: ["点与底图用描边分离，深色主题加柔光，素纸主题不发光", "数量只用面积编码（√ 比例），不用半径", "类别超过 4 种时颜色加形状双编码", "大的画在下面，小的不被遮住"],
+      en: ["Symbols are cased against the basemap; soft glow on dark themes, none on paper", "Quantities are encoded by area (√ scale), never radius", "Beyond 4 categories, double-encode with colour and shape", "Large under small, so nothing hides"],
+    },
+    choose: { zh: "只看位置用标记点；有数量用比例符号；点太多叠在一起用聚合；强调“刚刚发生”用脉冲；要看构成用图表标记。", en: "Positions only: markers. Quantities: proportional symbols. Too many overlapping: cluster. “Just happened”: pulse. Composition: chart markers." },
+  },
+  density: {
+    question: { zh: "哪里最集中？", en: "Where is it most concentrated?" },
+    rules: {
+      zh: ["用感知均匀的单色渐变，低值透明，不盖住底图", "核半径和格子大小按屏幕像素设定，缩放时整档切换", "图例写“相对密度”或计数，说明分箱方式"],
+      en: ["Perceptually uniform sequential ramps; low values transparent so the basemap shows", "Kernel radius and bin size are in screen pixels and change in whole steps on zoom", "Legends say “relative density” or counts and state the binning"],
+    },
+    choose: { zh: "要平滑的整体印象用热力图；要可数、可比的格子用六边形或方格。", en: "A smooth overall impression: heatmap. Countable, comparable cells: hexbin or grid." },
+  },
+  areas: {
+    question: { zh: "各个区域的数值是多少，彼此怎么比？", en: "What is each region's value, and how do regions compare?" },
+    rules: {
+      zh: ["分级不超过 7 类，分类方法写在图例旁", "无数据用斜线纹，不用最浅的颜色冒充", "小国家和地区补圆点；认不出的代码报告出来，不猜", "大国面积大不等于数值大：需要时换成圆形变形图或方块地图"],
+      en: ["At most 7 classes; the classification method is stated", "No data is hatched, never faked with the lightest colour", "Small countries get dots; unknown codes are reported, never guessed", "Big area is not big value: use Dorling or tile grid maps when that misleads"],
+    },
+    choose: { zh: "一个变量用分级统计图；两个变量的关系用双变量分级；去掉面积偏见用圆形变形图或方块地图。", en: "One variable: choropleth. Two variables: bivariate. Remove area bias: Dorling cartogram or tile grid map." },
+  },
+  flows: {
+    question: { zh: "从哪里到哪里、流量多大？", en: "From where to where, and how much?" },
+    rules: {
+      zh: ["线宽按 √ 缩放，只画前 N 条，其余合并说明", "方向用箭头或渐变，不只靠动画", "动画在“减少动态效果”下有静态替代"],
+      en: ["Width on a √ scale; draw the top N, summarise the rest", "Direction by arrows or gradients, never by motion alone", "Every animation has a static fallback under reduced motion"],
+    },
+    choose: { zh: "机构之间的合作与引用用机构流向图；国家之间的汇总流量用 OD 流向；有净流入流出用迁移图；要动感用流动粒子。", en: "Institution collaboration and citations: flow map. Country-level totals: OD flows. Net in/out: migration. Motion: animated particles." },
+  },
+  networks: {
+    question: { zh: "谁和谁相连，形成了哪些群体？", en: "Who is connected to whom, and which groups form?" },
+    rules: {
+      zh: ["节点大小表示度或权重，社群用分类色", "悬停聚焦邻居，其余淡出", "边太多时先按度过滤，不画成一团"],
+      en: ["Node size shows degree or weight; communities use categorical colour", "Hover focuses neighbours, others fade", "Filter by degree before the edges turn into a hairball"],
+    },
+    choose: { zh: "要看社群和中心节点用地图上的网络。", en: "Communities and hubs: graph-on-map." },
+  },
+  routes: {
+    question: { zh: "沿着什么路线、按什么顺序移动？", en: "Along which route, and in what order?" },
+    rules: {
+      zh: ["长距离走大圆，跨 180° 经线正确处理", "起点和终点要强调，顺序用编号", "动画轨迹在减少动态效果时显示全程静态线"],
+      en: ["Long distances follow great circles, handled across the antimeridian", "Start and end are emphasised; order is numbered", "Animated tracks show the whole static line under reduced motion"],
+    },
+    choose: { zh: "画一条路线用路径；有先后停靠点用行程序列；要回放运动过程用时间动画轨迹。", en: "One route: path. Ordered stops: itinerary. Replay movement: animated track." },
+  },
+  time: {
+    question: { zh: "随时间怎么变？", en: "How does it change over time?" },
+    rules: {
+      zh: ["比较多个时刻时色标和比例尺必须统一", "过渡 240–600 ms，颜色在 OKLCH 里插值", "时间控件可用键盘操作，减少动态效果时瞬切"],
+      en: ["Comparing moments needs one shared colour scale and size scale", "Transitions last 240–600 ms and interpolate colours in OKLCH", "Time controls work from the keyboard; reduced motion switches instantly"],
+    },
+    choose: { zh: "让读者自己拖时间用时间轴；同时并排比较用小多图；讲两个时刻的变化用动画变化。", en: "Let readers scrub: timeline. Side-by-side comparison: small multiples. Show a change between two moments: animated change." },
+  },
+  "3d": {
+    question: { zh: "高度和地形能不能帮读者理解？", en: "Do height and terrain help the reader?" },
+    rules: {
+      zh: ["三维必须有二维备选视图", "背面淡化，自动旋转可关", "高度设上限，不让高柱挡住别的数据"],
+      en: ["Every 3D view has a 2D alternative", "The far side fades; auto-rotation can be turned off", "Heights are capped so tall bars never hide other data"],
+    },
+    choose: { zh: "全球连线的整体感用地球投影；拉伸和山体阴影按需再做。", en: "A global sense of connections: globe. Extrusion and hillshade come on demand." },
+  },
+  annotation: {
+    question: { zh: "读者应该注意什么？", en: "What should the reader notice?" },
+    rules: {
+      zh: ["文字自动避让，不压数据", "引线短而直，样式随主题", "叙事每一步声明视角和图层，键盘可跳转"],
+      en: ["Text avoids collisions and never covers data", "Leader lines are short and straight, styled by the theme", "Each story step declares its view and layers; the keyboard can jump"],
+    },
+    choose: { zh: "标地名用标签；解释某几个点用引线注释；按步骤讲一个故事用滚动叙事。", en: "Place names: labels. Explain a few points: callouts. Tell a story step by step: scrollytelling." },
+  },
+  specials: {
+    question: { zh: "换一种方式看地球会不会更诚实？", en: "Would another view of the Earth be more honest?" },
+    rules: {
+      zh: ["全球比较面积时用等面积投影（Equal Earth）", "每种投影都写明名称", "Web 墨卡托只用于可平移缩放的交互地图"],
+      en: ["Equal-area projections (Equal Earth) when global areas are compared", "Every projection is named on the page", "Web Mercator is for pan-and-zoom maps"],
+    },
+    choose: { zh: "全球静态图优先 Equal Earth 或 Robinson；需要拖动旋转用正射（地球）。", en: "Global static maps: Equal Earth or Robinson. Drag to rotate: orthographic (globe)." },
+  },
+  composites: {
+    question: { zh: "怎样把地图和别的部件组合起来？", en: "How do the map and other parts work together?" },
+    rules: {
+      zh: ["图例、提示框由图层自动生成，HTML 和导出图同源", "联动只传选择、高亮、筛选、时间四种事件", "不自带通用图表库，只给最小的配套部件"],
+      en: ["Legends and tooltips come from the layers; HTML and exported images share one source", "Linking passes four events only: selection, highlight, filter, time", "No general chart library: only minimal companion parts"],
+    },
+    choose: { zh: "解释颜色和大小用图例；看单个数值用提示框；地图和列表互相高亮用联动视图。", en: "Explain colour and size: legend. One value at a time: tooltip. Map and list highlighting each other: linked views." },
+  },
+};

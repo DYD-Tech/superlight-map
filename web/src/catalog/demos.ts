@@ -4,6 +4,7 @@ import {
   LabelsLayer,
   MarkersLayer,
   ProportionalLayer,
+  SuperlightMap,
   type Layer,
   type SymbolShape,
 } from "superlight-map";
@@ -94,3 +95,70 @@ export function demoLayers(id: string, state: DemoState = defaultState(id), lang
 }
 
 export const demoView = (id: string) => CHART_API[id]?.view ?? { center: [24, 10] as [number, number], zoom: 2 };
+
+/** A mounted live demo on a chart page. */
+export interface DemoHandle {
+  /** The leaflet-engine host, when the demo has one. */
+  map: SuperlightMap | null;
+  update(state: DemoState): void;
+  exportPNG(filename: string): Promise<void>;
+  /** A note shown under the demo (e.g. the subdivision fallback), or null. */
+  status(): string | null;
+  destroy(): void;
+}
+
+export type DemoMount = (el: HTMLElement, id: string, state: DemoState, lang: Lang) => DemoHandle;
+
+/** Custom demos (several maps, projected engine, UI controls); registered by chart modules. */
+export const CUSTOM_DEMOS: Record<string, DemoMount> = {};
+
+/** Notes under a demo, computed from its layers. */
+function layerStatus(id: string, layers: Layer[], lang: Lang): string | null {
+  const L = (zh: string, en: string) => (lang === "zh" ? zh : en);
+  const choro = layers.find((l) => l.type === "choropleth") as ChoroplethLayer | undefined;
+  const sub = choro?.subdivisionStatus();
+  if (id !== "choropleth" || !sub) return null;
+  return sub.missingPack
+    ? L(
+        `省市级底图：想要${sub.wanted === "city" ? "市级" : "省级"}，但当前版本没有安装数据包，已按国家级绘制。`,
+        `Subdivisions: ${sub.wanted} level wanted, but no admin pack is installed in this version; drawn at country level.`,
+      )
+    : L(`省市级底图：${sub.requested === "auto" ? "自动，这份数据不是中国类，用国家级" : "关闭"}。`, `Subdivisions: ${sub.requested === "auto" ? "auto; not China data, country level" : "off"}.`);
+}
+
+/** The standard demo: one SuperlightMap (leaflet engine) with the type's layers. */
+export function mountLayerDemo(el: HTMLElement, id: string, state: DemoState, lang: Lang, extra: Partial<ConstructorParameters<typeof SuperlightMap>[1]> = {}): DemoHandle {
+  const view = demoView(id);
+  const map = new SuperlightMap(el, {
+    theme: String(state.theme ?? "hologram"),
+    center: view.center,
+    zoom: view.zoom,
+    legend: (state.legend as "bottom-left") ?? "bottom-left",
+    lang: (state.uiLang as Lang) ?? lang,
+    ...extra,
+  });
+  let layers: Layer[] = [];
+  let current = state;
+  const update = (s: DemoState) => {
+    current = s;
+    for (const l of layers) map.removeLayer(l);
+    layers = demoLayers(id, s, lang);
+    for (const l of layers) map.addLayer(l);
+    map.setTheme(String(s.theme ?? "hologram"));
+    map.setLang(((s.uiLang as Lang) ?? lang) as Lang);
+    map.setLegendPosition((s.legend as "bottom-left") ?? "bottom-left");
+  };
+  update(state);
+  return {
+    map,
+    update,
+    exportPNG: (filename) => map.downloadPNG(filename),
+    status: () => layerStatus(id, layers, (current.uiLang as Lang) ?? lang),
+    destroy: () => map.destroy(),
+  };
+}
+
+/** Mount the live demo of a chart type (custom when registered, else the standard layer demo). */
+export function mountDemo(el: HTMLElement, id: string, state: DemoState, lang: Lang): DemoHandle {
+  return (CUSTOM_DEMOS[id] ?? mountLayerDemo)(el, id, state, lang);
+}

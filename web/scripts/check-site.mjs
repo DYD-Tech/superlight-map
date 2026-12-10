@@ -31,6 +31,7 @@ mkdirSync(SHOTS, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 const results = [];
+const perf = {};
 const bad = [];
 const ok = (name, cond, extra = "") => { results.push(`${cond ? "PASS" : "FAIL"} ${name}${extra ? " — " + extra : ""}`); if (!cond) bad.push(name); };
 
@@ -149,7 +150,12 @@ const offsite = (rs) => rs.filter(([, u]) => !u.startsWith("http://127.0.0.1") &
   await ctx.close();
 }
 for (const [path, check] of [
-  ["chart.html?type=heatmap", async (p) => (await p.$("[data-map]")) === null && (await p.textContent(".c-planned")).includes("规划中")],
+  ["chart.html?type=contour", async (p) => (await p.$("[data-map]")) === null && (await p.textContent(".c-planned")).includes("规划中")],
+  ["family.html", async (p) => (await p.$$(".f-tile")).length === 11],
+  ["family.html?id=points", async (p) => (await p.$$(".h-card")).length >= 5 && (await p.textContent("h1")).includes("点")],
+  ["family.html?id=areas&lang=en", async (p) => (await p.textContent("h1")).includes("Areas")],
+  ["roadmap.html", async (p) => (await p.$$(".r-ms")).length === 4 && (await p.$$(".r-chart")).length === 42],
+  ["cookbook.html", async (p) => (await p.$$(".k-recipe")).length >= 8 && (await p.$$("canvas[data-recipe]")).length >= 8],
   ["chart.html?type=markers&lang=en", async (p) => (await p.textContent("h1")).includes("Marker")],
   ["chart.html?type=flows", async (p) => (await p.$$(".c-design-list a")).length === 12],
   ["chart.html?type=labels", async (p) => (await p.$$("canvas.slm-layers")).length >= 1],
@@ -187,6 +193,78 @@ for (const [path, check] of [
   ok("llms.txt 200", r2.status() === 200 && txt.includes("# Superlight Map"), `${txt.length} chars, ${r2.headers()["content-type"]}`);
   await ctx.close();
 }
+// 5b. every available chart page renders its live demo without errors
+{
+  const ctx0 = await browser.newContext();
+  const cat = await (await ctx0.request.get(BASE + "catalog.json")).json();
+  await ctx0.close();
+  for (const c of cat.charts.filter((x) => x.status === "available")) {
+    const { ctx, page, errors, responses } = await open(`chart.html?type=${c.id}`);
+    await page.waitForTimeout(400);
+    const ready = await page.evaluate(() => {
+      const el = document.querySelector("[data-demo]");
+      return Boolean(el && el.querySelector("canvas"));
+    });
+    ok(`demo ${c.id}: live preview`, ready);
+    ok(`demo ${c.id}: no errors, all 200`, errors.length === 0 && non200(responses).length === 0, errors.join(" | ") + JSON.stringify(non200(responses)));
+    await ctx.close();
+  }
+}
+
+// 5c. performance: frame rate while panning, hover repaint cost (headless, software rendering)
+async function panFps(path) {
+  const { ctx, page, errors } = await open(path);
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(async () => {
+    const map = window.superlightChart.map.getLeafletMap();
+    const layers = document.querySelector("canvas.slm-layers");
+    const f0 = Number(layers.dataset.frames), p0 = Number(layers.dataset.paintMs);
+    let frames = 0;
+    const t0 = performance.now();
+    await new Promise((res) => {
+      const step = () => {
+        frames++;
+        map.panBy([3, 0], { animate: false });
+        if (performance.now() - t0 < 2000) requestAnimationFrame(step);
+        else res();
+      };
+      requestAnimationFrame(step);
+    });
+    const secs = (performance.now() - t0) / 1000;
+    const df = Number(layers.dataset.frames) - f0;
+    return { fps: frames / secs, paints: df, avgPaintMs: df ? (Number(layers.dataset.paintMs) - p0) / df : 0 };
+  });
+  await ctx.close();
+  return { ...r, errors };
+}
+async function hoverCost(path) {
+  const { ctx, page } = await open(path);
+  await page.waitForTimeout(500);
+  const box = await page.$eval("[data-map]", (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  const samples = [];
+  for (let i = 0; i < 240; i++) {
+    const before = await page.evaluate(() => { const c = document.querySelector("canvas.slm-layers"); return [Number(c.dataset.frames), Number(c.dataset.paintMs)]; });
+    await page.mouse.move(box.x + 40 + ((box.w - 80) * (i % 24)) / 23, box.y + 60 + ((box.h - 120) * Math.floor(i / 24)) / 9);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const after = await page.evaluate(() => { const c = document.querySelector("canvas.slm-layers"); return [Number(c.dataset.frames), Number(c.dataset.paintMs)]; });
+    if (after[0] > before[0]) samples.push((after[1] - before[1]) / (after[0] - before[0]));
+  }
+  await ctx.close();
+  samples.sort((a, b) => a - b);
+  const p95 = samples.length ? samples[Math.min(samples.length - 1, Math.floor(samples.length * 0.95))] : 0;
+  return { repaints: samples.length, p95, median: samples[Math.floor(samples.length / 2)] ?? 0 };
+}
+for (const path of ["chart.html?type=flows", "chart.html?type=choropleth", "chart.html?type=proportional"]) {
+  const f = await panFps(path);
+  perf[path] = { panFps: +f.fps.toFixed(1), panPaintMs: +f.avgPaintMs.toFixed(2) };
+  ok(`perf ${path}: pan ≥ 30 fps`, f.fps >= 30, `${f.fps.toFixed(1)} fps, ${f.paints} repaints, ${f.avgPaintMs.toFixed(2)} ms/paint`);
+  ok(`perf ${path}: pan paint ≤ 16 ms`, f.avgPaintMs <= 16, `${f.avgPaintMs.toFixed(2)} ms`);
+  const h = await hoverCost(path);
+  perf[path].hoverP95Ms = +h.p95.toFixed(2);
+  perf[path].hoverRepaints = h.repaints;
+  ok(`perf ${path}: hover repaint p95 ≤ 16 ms`, h.repaints > 0 && h.p95 <= 16, `${h.repaints} repaints, median ${h.median.toFixed(2)} ms, p95 ${h.p95.toFixed(2)} ms`);
+}
+
 // 6. narrow viewport
 {
   for (const path of ["", "chart.html?type=choropleth", "chart.html?type=heatmap", "map.html"]) {
@@ -201,5 +279,6 @@ for (const [path, check] of [
 await browser.close();
 server.close();
 console.log(results.join("\n"));
+console.log("\nperf " + JSON.stringify(perf));
 console.log(bad.length ? `\n${bad.length} FAILED` : "\nALL PASS");
 process.exit(bad.length ? 1 : 0);
