@@ -62,7 +62,8 @@ export const pulseStyle: LineStyleDef = {
   animated: true,
   markers: "glow",
   draw({ ctx, flow, links }) {
-    ctx.globalCompositeOperation = "lighter";
+    // Additive light on dark themes; plain paint on light paper (additive white would vanish).
+    ctx.globalCompositeOperation = flow.light ? "source-over" : "lighter";
     const arcs = fannedArcs(links, (l) => `${l.edge.kind}:${l.hubId}`, flow.curvature * 0.45, flow.curvature * 0.9);
     const geometry = links.map((link, i) => ({ link, pts: arcs[i] }));
     const ordered = [...geometry.filter((g) => g.link.state !== 2), ...geometry.filter((g) => g.link.state === 2)];

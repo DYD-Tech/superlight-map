@@ -1,3 +1,4 @@
+import { withLightness } from "../../core/color";
 import type { FlowTheme } from "./types";
 
 /**
@@ -35,8 +36,22 @@ export function paletteById(id: string | null | undefined): FlowPalette {
   return PALETTES.find((p) => p.id === id) ?? PALETTES.find((p) => p.id === DEFAULT_PALETTE)!;
 }
 
+/**
+ * The palette's link colours re-toned for a light (paper) background: same
+ * hue, darker and slightly less chromatic, so they read on white.
+ */
+export function lightPalette(p: FlowPalette): FlowPalette {
+  return {
+    ...p,
+    collaborator: withLightness(p.collaborator, 0.6, 0.95),
+    citation: withLightness(p.citation, 0.5, 0.95),
+    tint: withLightness(p.collaborator, 0.78, 0.6),
+    core: "#ffffff",
+  };
+}
+
 /** `flow` with the palette's link colours. The original object is not changed. */
 export function applyPalette(flow: FlowTheme, paletteId: string | null | undefined): FlowTheme {
-  const p = paletteById(paletteId);
+  const p = flow.light ? lightPalette(paletteById(paletteId)) : paletteById(paletteId);
   return { ...flow, roles: { ...flow.roles, collaborator: p.collaborator, citation: p.citation }, sourceTint: p.tint, core: p.core };
 }

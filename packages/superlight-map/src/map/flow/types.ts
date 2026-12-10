@@ -70,6 +70,7 @@ export type Canvas2D = Pick<
   | "clearRect"
   | "translate"
   | "rotate"
+  | "clip"
 > & {
   globalAlpha: number;
   globalCompositeOperation: string;
@@ -123,6 +124,11 @@ export interface FlowTheme {
   labels: { max: number; font: string; color: string; strong: string; halo: string };
   /** Fainter links as the network grows: alpha × clamp(sqrt(ref / edges), min, 1). */
   density: { ref: number; min: number };
+  /**
+   * Light (paper) theme: no additive blending, and palettes are re-toned
+   * darker by applyPalette so neon link colours stay readable on white.
+   */
+  light?: boolean;
 }
 
 /** Hover focus: one institution (all its links) or one link. */

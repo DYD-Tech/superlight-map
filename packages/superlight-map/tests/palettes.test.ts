@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PALETTE, PALETTES, THEMES, applyPalette, paletteById } from "../src/index";
+import { DEFAULT_PALETTE, PALETTES, THEMES, applyPalette, lightPalette, paletteById } from "../src/index";
 
 const hex = (value: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16) / 255) as [number, number, number];
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -61,7 +61,8 @@ describe("link palettes", () => {
   it("overrides only the link colours of a theme", () => {
     for (const theme of THEMES) {
       const applied = applyPalette(theme.flow, "coral-cyan");
-      expect(applied.roles.citation).toBe("#ff6b81");
+      // Light themes re-tone the palette darker (same hue); dark themes use it as is.
+      expect(applied.roles.citation).toBe(theme.flow.light ? lightPalette(paletteById("coral-cyan")).citation : "#ff6b81");
       expect(applied.roles.home).toBe(theme.flow.roles.home);
       expect(applied.curvature).toBe(theme.flow.curvature);
       expect(theme.flow.roles.citation).not.toBe("#ff6b81");

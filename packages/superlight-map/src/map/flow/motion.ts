@@ -21,7 +21,7 @@ export function drawFlowMotion(ctx: Canvas2D, scene: FlowScene, options: FlowMot
   const pulse = flow.pulse;
   const focused = scene.paths.some((p) => p.state === 2);
   ctx.save();
-  ctx.globalCompositeOperation = "lighter";
+  ctx.globalCompositeOperation = flow.light ? "source-over" : "lighter";
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.setLineDash([]);
