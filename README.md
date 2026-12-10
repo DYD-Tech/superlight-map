@@ -42,6 +42,14 @@ view.setTheme("nightfall");
 
 Docs / 文档：[总览与分层](doc/架构-功能-实现/00-总览与分层.md) · [功能全貌](doc/架构-功能-实现/01-功能全貌.md) · [连线样式](doc/架构-功能-实现/连线样式.md) · [开发日志](doc/开发日志/)
 
+## Deploy to GitHub Pages / 部署到 GitHub Pages
+
+`.github/workflows/deploy-pages.yml` builds the web site (`pnpm install --frozen-lockfile` at the repo root, then `pnpm --filter superlight-map-web build` with `VITE_BASE=/superlight-map/`) and deploys `web/dist` on every push to `main`. After pushing, open the GitHub repo Settings, go to Pages, and set Source to "GitHub Actions". The site will then be at https://dyd-tech.github.io/superlight-map/.
+
+`.github/workflows/deploy-pages.yml` 会在每次推送到 `main` 时构建网站（仓库根目录 `pnpm install --frozen-lockfile`，然后以 `VITE_BASE=/superlight-map/` 运行 `pnpm --filter superlight-map-web build`），并部署 `web/dist`。推送后，打开 GitHub 仓库的 Settings，进入 Pages，把 Source 设为 “GitHub Actions”。网站地址为 https://dyd-tech.github.io/superlight-map/ 。
+
+Vite's `base` is `process.env.VITE_BASE || "/"`, so local dev, preview and root-hosted sites (e.g. Cloudflare Pages at https://superlight-map.pages.dev/) keep working. The favicon link uses `%BASE_URL%`. Vite 的 `base` 取 `process.env.VITE_BASE || "/"`，本地开发、预览和部署在根路径的站点（如 Cloudflare Pages）不受影响。
+
 ## Agent rules and skills / 代理规则与技能
 
 Development rules and skills from [DYD-Tech/agent-rules-and-skills](https://github.com/DYD-Tech/agent-rules-and-skills) (v0.4.0) are installed in this repository. The loading entry is the single managed `<!-- agent-rules-and-skills:begin/end -->` block at the top of [AGENTS.md](AGENTS.md); the installation record is [agent-rules-and-skills.lock.json](agent-rules-and-skills.lock.json).
