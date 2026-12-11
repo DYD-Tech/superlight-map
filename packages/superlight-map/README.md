@@ -35,6 +35,22 @@ The site (`chart.html?type=<id>`) has a complete, copyable example for every typ
 - Count data gets integer class breaks.
 - `subdivisions: "auto" | "province" | "city" | "off"` is the per-chart admin-basemap switch (on by default for China views). No province/city data ships in this version: the layer falls back to countries and says so in `layer.subdivisionStatus()`. Data packs plug in through `registerAdminPack()`.
 
+## Chart types (M3, P2)
+
+| Layer | Data | Notes |
+|---|---|---|
+| `ContourLayer` | `{ lat, lng, weight? }` | marching squares on the kernel-density grid; levels as shares of the peak |
+| `DotDensityLayer` | `{ code, value, category? }` | 1 dot = N (auto round number), area-uniform seeded placement |
+| `VoronoiLayer` | `{ lat, lng, name?, value? / category? }` | nearest-site cells in the Mercator plane, clipped to land |
+| `IsochroneLayer` | `{ time, geometry }` (pre-computed GeoJSON) | draws bands only; routing is out of scope |
+| `SankeyLayer` | `{ path: Place[], value, category? }` | stacked ribbons that split / merge smoothly at nodes |
+| `BundlingLayer` | `{ from, to, value? }` | force-directed edge bundling (FDEB), `strength` blend, hover unbundles |
+| `InsetLayer` | child `layers`, `center`, `zoom` | framed second view with extent box and leader line |
+| `MinimapLayer` | — | world minimap with the view box; `attach(map)` wires toggle and click-to-pan |
+| `ExtrusionLayer` | `{ code, value }` | oblique prisms (height cap), `extrude: false` is the 2D view |
+| `HillshadeLayer` | `dem` grid | Horn hillshade; the 1° world grid is a separate entry: `import { worldElevation1d } from "superlight-map/data/elevation"` (GMT earth_relief_01d / SRTM15+, about 88 kB) |
+| `VectorFieldLayer` | u/v grid | particles with trails on Leaflet; streamlines on the still engine and with reduced motion |
+
 ## SuperlightMap (leaflet engine)
 
 - `new SuperlightMap(container, { theme?, basemap?, layers?, center?, zoom?, minZoom?, maxZoom?, interactive?, legend?, tooltip?, hover?, lang?, reducedMotion?, onHover?, onClick? })`
