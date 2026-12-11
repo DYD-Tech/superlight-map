@@ -9,7 +9,7 @@ The repository has two parts / 仓库分两层：
 | | What it is / 是什么 | Where / 位置 |
 | --- | --- | --- |
 | **npm package / npm 包** | `superlight-map`: layers (markers, proportional symbols, choropleth, flows, labels), themes, legend, tooltip, the `leaflet` and `still` engines, PNG export | [`packages/superlight-map/`](packages/superlight-map/) |
-| **Site / 网站** | Bilingual (Chinese first) Vite multi-page site: `index.html` gallery of all 42 chart types (7 available, 35 planned) with filters; `chart.html?type=<id>` live demo, controls and complete code per type; `map.html` flow workbench; `catalog.json` and `llms.txt` for AI agents. 中文为主的双语站点：图库、图型详情页、流向工作台、给 AI 的目录 | [`web/`](web/) |
+| **Site / 网站** | Bilingual (Chinese first) Vite multi-page site: `index.html` gallery of all 42 chart types (31 available, 11 planned: every P0 and P1 type is available) with filters; `chart.html?type=<id>` live demo, controls and complete code per type; `map.html` flow workbench; `catalog.json` and `llms.txt` for AI agents. 中文为主的双语站点：图库、图型详情页、流向工作台、给 AI 的目录 | [`web/`](web/) |
 
 The layout follows the ScholarNet monorepo. 目录结构参照 ScholarNet monorepo。
 
