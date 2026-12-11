@@ -74,3 +74,46 @@ export const EU_SITES: [name: string, lat: number, lng: number, papers: number, 
   ["Athens", 37.984, 23.728, 40, "大学"], ["Tallinn", 59.437, 24.754, 20, "大学"], ["Bucharest", 44.426, 26.103, 25, "大学"],
   ["Trieste", 45.65, 13.777, 30, "研究所"], ["Seville", 37.389, -5.984, 30, "大学"],
 ];
+
+/** Sankey-on-map: invented study paths [bachelor, master, PhD] (country codes) with student counts. */
+export const STUDY_PATHS: [path: string[], value: number][] = [
+  [["CN", "GB", "US"], 34],
+  [["CN", "HK", "GB"], 18],
+  [["CN", "SG", "AU"], 12],
+  [["IN", "GB", "US"], 26],
+  [["IN", "DE", "CH"], 11],
+  [["IN", "SG", "AU"], 9],
+  [["NG", "GB", "CA"], 8],
+  [["BR", "PT", "GB"], 7],
+  [["VN", "AU", "US"], 6],
+];
+
+/** Edge bundling: seeded collaboration edges between research hubs (HUBS indices) with invented weights. */
+const bundleCache = new Map<number, { from: { lat: number; lng: number; name: string }; to: { lat: number; lng: number; name: string }; value: number }[]>();
+export function collaborationEdges(n: number, hubs: [string, number, number, number][], seed = 11) {
+  const hit = bundleCache.get(n);
+  if (hit) return hit;
+  const rnd = seededRandom(seed);
+  const total = hubs.reduce((t, h) => t + h[3], 0);
+  const pick = () => {
+    let r = rnd() * total;
+    for (const h of hubs) if ((r -= h[3]) <= 0) return h;
+    return hubs[0];
+  };
+  const seen = new Set<string>();
+  const out: { from: { lat: number; lng: number; name: string }; to: { lat: number; lng: number; name: string }; value: number }[] = [];
+  for (let guard = 0; out.length < n && guard < n * 50; guard++) {
+    const a = pick();
+    const b = pick();
+    // Long-haul only: pairs at least 15° apart.
+    if (a === b || Math.hypot(a[1] - b[1], a[2] - b[2]) < 15) continue;
+    // Small jitter so edges from one city do not share an exact endpoint.
+    const j = () => (rnd() - 0.5) * 1.2;
+    const key = `${a[0]}|${b[0]}|${out.length % 3}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ from: { lat: a[1] + j(), lng: a[2] + j(), name: a[0] }, to: { lat: b[1] + j(), lng: b[2] + j(), name: b[0] }, value: Math.round(1 + rnd() * rnd() * 40) });
+  }
+  bundleCache.set(n, out);
+  return out;
+}

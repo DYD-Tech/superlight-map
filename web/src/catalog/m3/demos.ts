@@ -2,14 +2,15 @@
 import { renderStill, type Layer } from "superlight-map";
 import { defaultState, type DemoState } from "../api";
 import { b6Layers, B6_THUMB_STATE } from "./demos6";
+import { b7Layers, B7_THUMB_STATE } from "./demos7";
 
 type Lang = "zh" | "en";
 
 export function m3DemoLayers(id: string, s: DemoState, lang: Lang): Layer[] | null {
-  return b6Layers(id, s, lang);
+  return b6Layers(id, s, lang) ?? b7Layers(id, s, lang);
 }
 
-export const M3_THUMB_STATE: Record<string, DemoState> = { ...B6_THUMB_STATE };
+export const M3_THUMB_STATE: Record<string, DemoState> = { ...B6_THUMB_STATE, ...B7_THUMB_STATE };
 
 type Thumb = (canvas: HTMLCanvasElement, w: number, h: number, theme: string, lang: Lang) => { ms: number };
 const regional = (id: string, center: [number, number], zoomOffset: number, state: DemoState = {}): Thumb => (canvas, w, h, theme, lang) =>

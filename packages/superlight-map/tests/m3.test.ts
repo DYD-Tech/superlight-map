@@ -1,6 +1,6 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
-import { ContourLayer, DotDensityLayer, IsochroneLayer, VoronoiLayer, dotsInCountry, kernelDensity, marchingSquares, mercatorProjector, renderStill, resolveCountry, voronoiCells, type Layer } from "../src/index";
+import { BundlingLayer, ContourLayer, DotDensityLayer, IsochroneLayer, SankeyLayer, VoronoiLayer, bundleEdges, dotsInCountry, kernelDensity, marchingSquares, mercatorProjector, renderStill, resolveCountry, voronoiCells, type Layer } from "../src/index";
 
 const W = 720;
 const H = 400;
@@ -122,5 +122,66 @@ describe("isochrone", () => {
     expect(layer.hitTest(p7(54, -1.25))).toBeNull();
     const legend = layer.legend({ kind: "dark" } as never, "en");
     expect(legend.kind === "steps" && legend.items.map((i) => i.label)).toEqual(["≤ 15 min", "≤ 30 min", "≤ 45 min"]);
+  });
+});
+
+describe("sankey", () => {
+  const data = [
+    { path: ["CN", "SG", "GB"], value: 40, category: "博士" },
+    { path: ["IN", "SG", "GB"], value: 20, category: "博士后" },
+    { path: ["CN", "SG", "AU"], value: 10, category: "博士" },
+  ];
+  it("sums segments and nodes, widest segment gets maxWidth", () => {
+    const layer = new SankeyLayer({ data, maxWidth: 20 });
+    const { segments, nodes } = layer.totals();
+    expect(segments.get("702>826")).toBe(60);
+    expect(segments.get("156>702")).toBe(50);
+    expect(nodes.get("702")).toBe(70);
+    still([layer]);
+    const legend = layer.legend({ kind: "dark" } as never, "zh");
+    expect(legend.kind === "categorical" && legend.items.map((i) => i.label)).toEqual(["博士", "博士后"]);
+    expect(legend.note).toMatch(/最宽 20 像素 = 60/);
+  });
+  it("hit-tests a ribbon along its route", () => {
+    const layer = new SankeyLayer({ data });
+    still([layer]);
+    const a = project(1.36, 103.8);
+    const b = project(53.9, -2.66);
+    const hit = layer.hitTest({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    expect(hit?.subtitle ?? hit?.title).toMatch(/→ 英国/);
+  });
+});
+
+describe("bundling", () => {
+  it("pulls parallel edges together and keeps endpoints fixed", () => {
+    const edges: [number, number, number, number][] = [[0, 0, 400, 0], [0, 20, 400, 20], [0, 40, 400, 40]];
+    const out = bundleEdges(edges, { cycles: 4, iterations: 30 });
+    expect(out[0][0]).toEqual([0, 0]);
+    expect(out[2].at(-1)).toEqual([400, 40]);
+    const mid = (k: number) => out[k][Math.floor(out[k].length / 2)][1];
+    expect(Math.abs(mid(0) - mid(2))).toBeLessThan(15);
+    // Perpendicular edges are not compatible and stay straight.
+    const cross = bundleEdges([[0, 0, 400, 0], [200, -200, 200, 200]], { cycles: 3 });
+    expect(cross[0].every(([, y]) => Math.abs(y) < 1e-9)).toBe(true);
+  });
+  it("matches opposite-direction edges point by point", () => {
+    const out = bundleEdges([[0, 0, 400, 0], [400, 30, 0, 30]], { cycles: 3, iterations: 30 });
+    const m0 = out[0][Math.floor(out[0].length / 2)][1];
+    const m1 = out[1][Math.floor(out[1].length / 2)][1];
+    expect(Math.abs(m0 - m1)).toBeLessThan(10);
+  });
+  it("draws, caches the layout and unbundles on hover", () => {
+    const data = [
+      { from: "CN", to: "US", value: 5 },
+      { from: "JP", to: "US", value: 3 },
+      { from: "KR", to: "US", value: 2 },
+    ];
+    const layer = new BundlingLayer({ data });
+    still([layer]);
+    expect(layer.layout()).toBe(new BundlingLayer({ data }).layout());
+    const path = layer.layout().paths[0];
+    const p = path[Math.floor(path.length / 2)];
+    const hit = layer.hitTest(project(p[0], p[1]));
+    expect(hit?.subtitle).toMatch(/虚线/);
   });
 });

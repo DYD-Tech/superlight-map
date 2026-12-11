@@ -33,6 +33,8 @@ export { ContourLayer, marchingSquares, type ContourOptions, type ContourLine } 
 export { DotDensityLayer, dotsInCountry, type DotDensityOptions, type DotDensityDatum } from "./layers/dotDensity";
 export { VoronoiLayer, voronoiCells, type VoronoiOptions, type VoronoiDatum, type Cell } from "./layers/voronoi";
 export { IsochroneLayer, type IsochroneOptions, type IsochroneDatum } from "./layers/isochrone";
+export { SankeyLayer, type SankeyOptions, type SankeyDatum } from "./layers/sankey";
+export { BundlingLayer, bundleEdges, type BundlingOptions, type BundleEdge } from "./layers/bundling";
 // Time, small multiples and linked views
 export { Timeline, filterByTime, countByTime, type TimelineOptions } from "./core/timeline";
 export { TimelineControl, type TimelineControlOptions } from "./map/TimelineControl";
