@@ -376,6 +376,58 @@ for (const [path, check] of [
   ok("projections: no errors", errors.length === 0, errors.join(" | "));
   await ctx.close();
 }
+// M4: synced inset (magnifier) and click-to-focus.
+{
+  const { ctx, page, errors } = await open("chart.html?type=inset&sync=1");
+  await page.waitForTimeout(500);
+  const state = () =>
+    page.evaluate(() => {
+      const h = document.querySelector("[data-map]").slmHost;
+      const lm = h.getLeafletMap();
+      const c = lm.getCenter();
+      return { view: h.getLayer("inset").getView(), center: [c.lat, c.lng], zoom: lm.getZoom() };
+    });
+  const a = await state();
+  await page.evaluate(() => document.querySelector("[data-map]").slmHost.getLeafletMap().panBy([240, 0], { animate: false }));
+  await page.waitForTimeout(250);
+  const b = await state();
+  // Within one screen pixel: the inset reads the centre back from the main map's projector (pixel-snapped).
+  const px1 = (z) => 360 / (256 * 2 ** z);
+  const follows = (s) => Math.abs(s.view.center[1] - s.center[1]) < px1(s.zoom) && Math.abs(s.view.center[0] - s.center[0]) < px1(s.zoom) && Math.abs(s.view.zoom - (s.zoom + 2)) < 1e-6;
+  ok("inset: sync follows the main map (centre, zoom + 2) while panning", follows(a) && follows(b) && Math.abs(b.center[1] - a.center[1]) > 1, JSON.stringify({ a, b }));
+  const at = await page.evaluate(() => {
+    const h = document.querySelector("[data-map]").slmHost;
+    const r = h.getLeafletMap().getContainer().getBoundingClientRect();
+    const f = h.getLayer("inset").frame(r.width, r.height);
+    return { x: r.left + f.x + f.w * 0.8, y: r.top + f.y + f.h * 0.5 };
+  });
+  await page.mouse.click(at.x, at.y);
+  await page.waitForTimeout(600);
+  const c = await state();
+  ok("inset: click inside pans the main map there (sync)", c.center[1] > b.center[1] + 0.2, `${b.center[1].toFixed(2)} → ${c.center[1].toFixed(2)}`);
+  ok("inset: sync → URL + code", page.url().includes("sync=1") && (await page.textContent("#code")).includes("sync: true"));
+  ok("inset: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+// M4: cluster split/merge transition, off under prefers-reduced-motion.
+for (const reduced of [false, true]) {
+  const { ctx, page, errors } = await open("chart.html?type=cluster", { reduced });
+  await page.waitForTimeout(500);
+  const running = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const h = document.querySelector("[data-map]").slmHost;
+        const lm = h.getLeafletMap();
+        lm.once("zoomend", () => setTimeout(() => done(h.getLayer("cluster").isTransitioning()), 60));
+        lm.setZoom(lm.getZoom() + 1, { animate: false });
+      }),
+  );
+  await page.waitForTimeout(500);
+  const settled = await page.evaluate(() => document.querySelector("[data-map]").slmHost.getLayer("cluster").isTransitioning());
+  ok(reduced ? "cluster: no transition under prefers-reduced-motion" : "cluster: zoom starts a split transition that settles", reduced ? running === false : running === true && settled === false, `running=${running} settled=${settled}`);
+  ok(`cluster${reduced ? " (reduced motion)" : ""}: no errors`, errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
 {
   const { ctx, page, errors } = await open("chart.html?type=globe");
   await page.waitForTimeout(400);

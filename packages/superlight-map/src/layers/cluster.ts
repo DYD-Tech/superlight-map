@@ -34,6 +34,8 @@ export interface ClusterOptions {
   /** Legend title, e.g. "合作机构". */
   title?: string;
   unit?: string;
+  /** Split/merge transition length in ms when the zoom changes (0 = off). Skipped under prefers-reduced-motion and on the still engine. Default 350. */
+  transition?: number;
 }
 
 /** One drawn cluster (or single point); `members` are the data rows inside it. */
@@ -51,11 +53,18 @@ export interface ClusterBin {
  * 聚合 Cluster: points closer than `cellSize` px merge into a counted circle.
  * Grid clustering in world pixels anchored at (0°, 0°), so clusters stay put
  * while panning and regroup at each zoom level. No third-party dependency.
+ * When the zoom changes, clusters split out of (or merge into) their previous
+ * positions over `transition` ms, unless the user prefers reduced motion.
  */
 export class ClusterLayer extends BaseLayer<ClusterOptions> {
   readonly type = "cluster";
   private drawn: { bin: ClusterBin; x: number; y: number; r: number }[] = [];
   private lang: Lang = "zh";
+  /** Last drawn grouping: zoom, data reference and bins (for split/merge transitions). */
+  private prev: { zoom: number; data: ClusterDatum[]; bins: ClusterBin[] } | null = null;
+  /** Running transition: start time, previous bin of each member, previous bins. */
+  private anim: { start: number; duration: number; from: Map<ClusterDatum, ClusterBin>; old: ClusterBin[] } | null = null;
+  private frame = 0;
 
   constructor(options: ClusterOptions) {
     super(options, "cluster");
@@ -123,6 +132,11 @@ export class ClusterLayer extends BaseLayer<ClusterOptions> {
     return this.options.color ?? categoricalColors(this.options.scheme ?? DEFAULT_CATEGORICAL, 1, light ? "light" : "dark")[0];
   }
 
+  /** True while a split/merge transition is running. */
+  isTransitioning(): boolean {
+    return this.anim !== null;
+  }
+
   draw(c: LayerContext): void {
     const { ctx, width, height } = c;
     this.lang = c.lang;
@@ -132,49 +146,121 @@ export class ClusterLayer extends BaseLayer<ClusterOptions> {
     const maxR = o.maxRadius ?? 26;
     const minPts = o.minPoints ?? 2;
     const color = this.color(c.light);
+    const radius = (bin: ClusterBin) => (bin.members.length < minPts ? 4.5 : Math.max(11, Math.sqrt(bin.count / max) * maxR));
+    this.startTransition(c, bins);
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const a = this.anim;
+    const t = a ? easeOutCubic(Math.min(1, (now - a.start) / a.duration)) : 1;
     this.drawn = [];
     ctx.save();
+    // Merging: the previous clusters glide into the cluster that absorbed them and fade out.
+    if (a && t < 1) {
+      for (const g of a.old) {
+        const target = bins.find((b) => b.members.includes(g.members[0]));
+        if (!target || sameMembers(target, g) || !isMerge(target, a.from)) continue;
+        const p0 = c.project(g.lat, g.lng);
+        const p1 = c.project(target.lat, target.lng);
+        const x = p0.x + (p1.x - p0.x) * t;
+        const y = p0.y + (p1.y - p0.y) * t;
+        if (!inView(x, y, 60, width, height)) continue;
+        ctx.globalAlpha = 1 - t;
+        this.drawBin(c, g, x, y, g.members.length < minPts ? 4.5 : Math.max(11, Math.sqrt(g.count / max) * maxR), color, false, 0, 0);
+      }
+      ctx.globalAlpha = 1;
+    }
     for (const bin of bins) {
       const p = c.project(bin.lat, bin.lng);
-      const single = bin.members.length < minPts;
-      const r = single ? 4.5 : Math.max(11, Math.sqrt(bin.count / max) * maxR);
-      if (!inView(p.x, p.y, r * 2, width, height)) continue;
+      const r = radius(bin);
+      if (!inView(p.x, p.y, r * 2 + 40, width, height)) continue;
       const hot = c.highlight === bin.key;
-      if (single) {
-        for (const m of bin.members) {
-          const q = c.project(m.lat, m.lng);
-          if (!c.light) glow(ctx, q.x, q.y, 4.5, color, 0.5);
-          ctx.beginPath();
-          ctx.arc(q.x, q.y, hot ? 6 : 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = color;
-          ctx.fill();
-          ctx.lineWidth = 1.2;
-          ctx.strokeStyle = c.base.halo;
-          ctx.stroke();
+      let dx = 0;
+      let dy = 0;
+      if (a && t < 1) {
+        if (isMerge(bin, a.from)) ctx.globalAlpha = t;
+        else {
+          // Splitting (or unchanged): start from where this group's parent cluster was.
+          const parent = a.from.get(bin.members[0]);
+          if (parent && !sameMembers(parent, bin)) {
+            const q = c.project(parent.lat, parent.lng);
+            dx = (q.x - p.x) * (1 - t);
+            dy = (q.y - p.y) * (1 - t);
+            ctx.globalAlpha = 0.35 + 0.65 * t;
+          }
         }
-        this.drawn.push({ bin, x: p.x, y: p.y, r: 6 });
-        continue;
       }
-      // Halo ring, soft fill, crisp rim, count.
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r + 4, 0, Math.PI * 2);
-      ctx.fillStyle = alpha(color, c.light ? 0.16 : 0.2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = alpha(color, hot ? 0.95 : c.light ? 0.82 : 0.78);
-      ctx.fill();
-      ctx.lineWidth = hot ? 2 : 1.2;
-      ctx.strokeStyle = hot ? c.base.accent : symbolStroke(color, c.light);
-      ctx.stroke();
-      ctx.font = fontAt(c.base.font, 600, r > 18 ? 12.5 : 11);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = c.light ? "#ffffff" : "#04121c";
-      ctx.fillText(formatValue(bin.count, { lang: c.lang, compact: true }), p.x, p.y + 0.5);
-      this.drawn.push({ bin, x: p.x, y: p.y, r });
+      if (inView(p.x, p.y, r * 2, width, height)) this.drawn.push({ bin, x: p.x, y: p.y, r: bin.members.length < minPts ? 6 : r });
+      this.drawBin(c, bin, p.x + dx, p.y + dy, r, color, hot, dx, dy);
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
+    if (a && t >= 1) this.anim = null;
+    if (this.anim && !this.frame && typeof requestAnimationFrame === "function") {
+      this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
+        this.invalidate?.();
+      });
+    }
+  }
+
+  /** Starts a transition when the zoom changed since the last frame (same data, motion allowed). */
+  private startTransition(c: LayerContext, bins: ClusterBin[]): void {
+    const o = this.options;
+    const duration = Math.max(0, o.transition ?? 350);
+    const prev = this.prev;
+    this.prev = { zoom: c.zoom, data: o.data, bins };
+    if (!prev || prev.data !== o.data) {
+      this.anim = null;
+      return;
+    }
+    if (prev.zoom === c.zoom) {
+      return;
+    }
+    if (!duration || c.reducedMotion || c.engine === "still" || typeof requestAnimationFrame !== "function") {
+      this.anim = null;
+      return;
+    }
+    const from = new Map<ClusterDatum, ClusterBin>();
+    for (const b of prev.bins) for (const m of b.members) from.set(m, b);
+    this.anim = { start: typeof performance !== "undefined" ? performance.now() : Date.now(), duration, from, old: prev.bins };
+  }
+
+  /** One cluster circle (or its single points, shifted by dx/dy) at x/y. */
+  private drawBin(c: LayerContext, bin: ClusterBin, x: number, y: number, r: number, color: string, hot: boolean, dx: number, dy: number): void {
+    const { ctx } = c;
+    const minPts = this.options.minPoints ?? 2;
+    if (bin.members.length < minPts) {
+      for (const m of bin.members) {
+        const q = c.project(m.lat, m.lng);
+        const qx = q.x + dx;
+        const qy = q.y + dy;
+        if (!c.light) glow(ctx, qx, qy, 4.5, color, 0.5);
+        ctx.beginPath();
+        ctx.arc(qx, qy, hot ? 6 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = c.base.halo;
+        ctx.stroke();
+      }
+      return;
+    }
+    // Halo ring, soft fill, crisp rim, count.
+    ctx.beginPath();
+    ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+    ctx.fillStyle = alpha(color, c.light ? 0.16 : 0.2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = alpha(color, hot ? 0.95 : c.light ? 0.82 : 0.78);
+    ctx.fill();
+    ctx.lineWidth = hot ? 2 : 1.2;
+    ctx.strokeStyle = hot ? c.base.accent : symbolStroke(color, c.light);
+    ctx.stroke();
+    ctx.font = fontAt(c.base.font, 600, r > 18 ? 12.5 : 11);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = c.light ? "#ffffff" : "#04121c";
+    ctx.fillText(formatValue(bin.count, { lang: c.lang, compact: true }), x, y + 0.5);
   }
 
   hitTest(p: Point): HitResult | null {
@@ -203,4 +289,18 @@ export class ClusterLayer extends BaseLayer<ClusterOptions> {
       note: lang === "zh" ? "放大后自动拆分" : "Splits as you zoom in",
     };
   }
+}
+
+function easeOutCubic(t: number): number {
+  return 1 - (1 - t) ** 3;
+}
+
+function sameMembers(a: ClusterBin, b: ClusterBin): boolean {
+  return a.members.length === b.members.length && a.members.every((m) => b.members.includes(m));
+}
+
+/** True when `bin` gathers members that were in more than one previous cluster. */
+function isMerge(bin: ClusterBin, from: Map<ClusterDatum, ClusterBin>): boolean {
+  const first = from.get(bin.members[0]);
+  return bin.members.some((m) => from.get(m) !== first);
 }

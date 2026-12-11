@@ -170,6 +170,7 @@ CUSTOM_DEMOS.cluster = (el, id, state, lang) => {
       if (bin?.members && bin.members.length > 1) handle.map?.getLeafletMap().fitBounds(bin.bounds, { padding: [40, 40], maxZoom: 9 });
     },
   });
+  Object.assign(el, { slmHost: handle.map }); // for the site checks
   return handle;
 };
 

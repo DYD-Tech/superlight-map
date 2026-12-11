@@ -1,6 +1,6 @@
 import { alpha } from "../core/color";
 import { formatValue, type Lang } from "../core/format";
-import { BaseLayer, type HitResult, type LayerContext } from "../core/layer";
+import { BaseLayer, type Box, type HitResult, type LayerContext } from "../core/layer";
 import type { LegendSpec } from "../core/legend";
 import type { Point } from "../map/flow/types";
 import type { MapTheme } from "../map/themes";
@@ -210,22 +210,80 @@ export class SankeyLayer extends BaseLayer<SankeyOptions> {
     }
     if (o.labels !== false) {
       ctx.font = fontAt(c.base.fontStrong, 600, 11);
-      ctx.textAlign = "left";
       ctx.textBaseline = "middle";
+      const placed: Box[] = [];
       for (const n of [...this.nodesPx].sort((a, b) => b.through - a.through)) {
-        const tw = ctx.measureText(n.name).width;
-        const box = { x: n.p.x + n.r + 4, y: n.p.y - 7, w: tw + 4, h: 14 };
-        if (box.x + box.w > c.width || box.y < 0 || box.y + box.h > c.height) continue;
-        if (c.reserved.some((r) => r.x < box.x + box.w && r.x + r.w > box.x && r.y < box.y + box.h && r.y + r.h > box.y)) continue;
+        const box = this.placeLabel(n, ctx.measureText(n.name).width + 4, c.width, c.height, [...c.reserved, ...placed]);
+        if (!box) continue;
+        placed.push(box);
         c.reserved.push(box);
+        ctx.textAlign = "left";
         ctx.lineWidth = 3;
         ctx.strokeStyle = c.base.halo;
-        ctx.strokeText(n.name, box.x, n.p.y);
+        ctx.strokeText(n.name, box.x + 2, box.y + box.h / 2);
         ctx.fillStyle = c.base.ink;
-        ctx.fillText(n.name, box.x, n.p.y);
+        ctx.fillText(n.name, box.x + 2, box.y + box.h / 2);
       }
     }
     ctx.restore();
+  }
+
+  /**
+   * Label box for a node: candidates right, left, above, below and the four
+   * diagonals of the node circle. Boxes that leave the map or overlap a label
+   * already placed are dropped; among the rest the one covering the least
+   * ribbon wins (ribbons sampled every 4 px, weighted by their width), ties
+   * going to the earlier candidate. Returns null when no candidate fits.
+   */
+  private placeLabel(n: { p: Point; r: number }, tw: number, width: number, height: number, taken: Box[]): Box | null {
+    const h = 14;
+    const g = n.r + 4;
+    const cands: Box[] = [
+      { x: n.p.x + g, y: n.p.y - h / 2, w: tw, h },
+      { x: n.p.x - g - tw, y: n.p.y - h / 2, w: tw, h },
+      { x: n.p.x - tw / 2, y: n.p.y - g - h, w: tw, h },
+      { x: n.p.x - tw / 2, y: n.p.y + g, w: tw, h },
+      { x: n.p.x + g * 0.7, y: n.p.y - g * 0.7 - h, w: tw, h },
+      { x: n.p.x - g * 0.7 - tw, y: n.p.y - g * 0.7 - h, w: tw, h },
+      { x: n.p.x + g * 0.7, y: n.p.y + g * 0.7, w: tw, h },
+      { x: n.p.x - g * 0.7 - tw, y: n.p.y + g * 0.7, w: tw, h },
+    ];
+    const hits = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const ribbonCover = (box: Box): number => {
+      let cover = 0;
+      for (const f of this.drawn) {
+        const m = f.width / 2 + 1;
+        const x0 = box.x - m;
+        const x1 = box.x + box.w + m;
+        const y0 = box.y - m;
+        const y1 = box.y + box.h + m;
+        for (let i = 1; i < f.pts.length; i++) {
+          const a = f.pts[i - 1];
+          const b = f.pts[i];
+          if (Math.max(a.x, b.x) < x0 || Math.min(a.x, b.x) > x1 || Math.max(a.y, b.y) < y0 || Math.min(a.y, b.y) > y1) continue;
+          const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4));
+          for (let k = 0; k <= steps; k++) {
+            const x = a.x + ((b.x - a.x) * k) / steps;
+            const y = a.y + ((b.y - a.y) * k) / steps;
+            if (x >= x0 && x <= x1 && y >= y0 && y <= y1) cover += f.width;
+          }
+        }
+      }
+      return cover;
+    };
+    let best: Box | null = null;
+    let bestCover = Infinity;
+    for (const box of cands) {
+      if (box.x < 0 || box.y < 0 || box.x + box.w > width || box.y + box.h > height) continue;
+      if (taken.some((t) => hits(t, box))) continue;
+      const cover = ribbonCover(box);
+      if (cover < bestCover - 1e-9) {
+        best = box;
+        bestCover = cover;
+        if (cover === 0) break;
+      }
+    }
+    return best;
   }
 
   hitTest(p: Point): HitResult | null {

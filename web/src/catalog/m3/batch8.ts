@@ -26,6 +26,8 @@ export const API_B8: Record<string, ChartApi> = {
       { name: "shape", type: '"rect" | "circle"', default: '"rect"', description: b("矩形或圆形框", "Rectangle or circle frame") },
       { name: "leader", type: "boolean", default: "true", description: b("在主图上框出范围并画引线", "Outline the covered area on the main map and draw a leader line") },
       { name: "basemap / title / margin", type: "boolean / string / number", default: "true / — / 12", description: b("插图底图；角标题；离边距离", "Basemap inside; caption; margin") },
+      { name: "sync / zoomOffset", type: "boolean / number", default: "false / 2", description: b("跟随主图：插图以主图中心为中心、比主图放大 zoomOffset 级，平移缩放时同步，主图上的范围框也跟着走（放大镜）", "Follow the main map: centred on the main map's centre, zoomOffset levels closer, in step with panning and zooming; the box on the main map follows (a magnifier)") },
+      { name: "attach(map) / applyClick(hit, leafletMap)", type: "method", default: "—", description: b("接上点击：点插图时，固定插图让主图聚焦到点击处（缩放到插图的级别），跟随模式只平移过去", "Wire clicks: a click on a fixed inset focuses the main map there (at the inset's zoom); in follow mode it pans there") },
     ],
     controls: [
       themeControl,
@@ -34,10 +36,11 @@ export const API_B8: Record<string, ChartApi> = {
       { key: "shape", label: b("框形", "Frame"), kind: "select", options: [{ value: "rect", label: b("矩形", "Rectangle") }, { value: "circle", label: b("圆形", "Circle") }], default: "rect" },
       { key: "position", label: b("位置", "Position"), kind: "select", options: POSITIONS, default: "top-right" },
       { key: "leader", label: b("引线", "Leader line"), kind: "toggle", default: true },
+      { key: "sync", label: b("跟随主图（放大镜）", "Follow the main map (magnifier)"), kind: "toggle", default: false },
     ],
     dataNotes: b(
-      "演示数据是示例：国家真实，论文数是虚构的。插图是第二个 Web 墨卡托视图，画在主图的一角：框内先画底图，再在平移、裁剪过的画布上画自己的图层；主图上用虚线框出插图覆盖的范围并画引线。插图不随主图平移缩放。主图和插图各用一个图层实例，选项相同所以色标相同、图例只有一份。110m 底图上没有轮廓的小国家（新加坡、香港）在等值区域图里画成圆点，放大的插图更容易看清。",
-      "Demo data is a sample: real countries, invented papers. The inset is a second Web Mercator view in a corner of the main map: its basemap is painted first, then its own layers on a translated, clipped canvas; the covered area is outlined on the main map with a leader line. The inset does not pan or zoom with the main map. Main map and inset each use a layer instance with the same options, so they share the colour scale and there is one legend. Small countries without a 110m outline (Singapore, Hong Kong) are drawn as dots by the choropleth, easier to see in an enlarged inset.",
+      "演示数据是示例：国家真实，论文数是虚构的。插图是第二个 Web 墨卡托视图，画在主图的一角：框内先画底图，再在平移、裁剪过的画布上画自己的图层；主图上用虚线框出插图覆盖的范围并画引线。默认插图是固定视图；打开“跟随主图”后变成放大镜：以主图中心为中心、放大两级，随主图平移缩放，主图上的范围框也跟着移动。点插图会让主图聚焦到点击处（跟随模式下只平移）。主图和插图各用一个图层实例，选项相同所以色标相同、图例只有一份。110m 底图上没有轮廓的小国家（新加坡、香港）在等值区域图里画成圆点，放大的插图更容易看清。",
+      "Demo data is a sample: real countries, invented papers. The inset is a second Web Mercator view in a corner of the main map: its basemap is painted first, then its own layers on a translated, clipped canvas; the covered area is outlined on the main map with a leader line. By default the inset is a fixed view; “Follow the main map” turns it into a magnifier centred on the main map's centre two zoom levels closer, in step with panning and zooming, with the box on the main map following. A click on the inset focuses the main map there (in follow mode it only pans). Main map and inset each use a layer instance with the same options, so they share the colour scale and there is one legend. Small countries without a 110m outline (Singapore, Hong Kong) are drawn as dots by the choropleth, easier to see in an enlarged inset.",
     ),
   },
   minimap: {
@@ -79,17 +82,19 @@ const choropleth = () => new ChoroplethLayer({ data: countries, scheme: "aurora"
 ${hostBlock(s, api.view)}
 
 map.addLayer(choropleth());
-map.addLayer(
-  new InsetLayer({
-    layers: [choropleth()],
-    center: ${q(r.center)},
-    zoom: ${r.zoom},
-    position: ${q(s.position)},
-    shape: ${q(s.shape)}, // "rect" | "circle"
-    leader: ${s.leader}, // outline the area on the main map + leader line
-    title: ${q(r.zh)},
-  }),
-); // added last: drawn and hit-tested on top
+const inset = new InsetLayer({
+  layers: [choropleth()],
+  center: ${q(r.center)},
+  zoom: ${r.zoom},
+  position: ${q(s.position)},
+  shape: ${q(s.shape)}, // "rect" | "circle"
+  leader: ${s.leader}, // outline the area on the main map + leader line
+  title: ${q(r.zh)},
+  sync: ${s.sync === true}, // true: follow the main map as a magnifier (zoomOffset levels closer)
+  zoomOffset: 2,
+});
+map.addLayer(inset); // added last: drawn and hit-tested on top
+inset.attach(map); // click the inset: focus the main map there (with sync: pan there)
 ${FOOTER}`;
   },
   minimap: (s, api) => `${HEADER(["ProportionalLayer", "MinimapLayer"])}

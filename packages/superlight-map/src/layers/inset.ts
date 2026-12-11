@@ -14,9 +14,18 @@ export interface InsetOptions {
   id?: string;
   /** Layers drawn inside the inset (their own instances; give them the same options as the main layers to share the colour scale). */
   layers: Layer[];
-  /** Centre [lat, lng] and Web Mercator zoom of the inset view. */
+  /** Centre [lat, lng] and Web Mercator zoom of the inset view (with `sync`, only the starting view). */
   center: [number, number];
   zoom: number;
+  /**
+   * Follow the main map: the inset is centred on the main map's centre at the
+   * main zoom + `zoomOffset` (a magnifier that pans and zooms with it), and the
+   * covered-area box tracks the view. Default false (a fixed view). Web Mercator
+   * engines only (Leaflet, still).
+   */
+  sync?: boolean;
+  /** With `sync`: zoom levels above the main map. Default 2. */
+  zoomOffset?: number;
   /** Corner, or an explicit top-left { x, y } in container px. Default "top-right". */
   position?: CornerPosition | { x: number; y: number };
   /** Size of the inset, px. Default 260 × 180. */
@@ -45,20 +54,69 @@ export function unprojectMercator(center: [number, number], zoom: number, width:
   return [(Math.atan(Math.sinh(Math.PI * (1 - (2 * wy) / world))) * 180) / Math.PI, (wx / world) * 360 - 180];
 }
 
+/** Host shape `attach` needs (SuperlightMap satisfies it). */
+export interface InsetHost {
+  on(event: "click", cb: (hit: HitResult) => void): () => void;
+  getLeafletMap(): { setView(latlng: [number, number], zoom: number, options?: { animate?: boolean }): unknown; panTo(latlng: [number, number], options?: { animate?: boolean }): unknown; getZoom(): number };
+}
+
+/** Centre [lat, lng] of a Web Mercator frame from its projector, zoom and size (inverse of mercatorProjector). */
+function mercatorCenter(project: (lat: number, lng: number) => Point, zoom: number, width: number, height: number): [number, number] {
+  const world = 256 * 2 ** zoom;
+  const o = project(0, 0); // (0°, 0°) sits at world (world/2, world/2)
+  const wx = world / 2 + (width / 2 - o.x);
+  const wy = world / 2 + (height / 2 - o.y);
+  const lng = (wx / world) * 360 - 180;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * wy) / world))) * 180) / Math.PI;
+  return [lat, ((((lng + 180) % 360) + 360) % 360) - 180];
+}
+
 /**
  * 插图 Inset map: a framed second view (its own centre and zoom, Web Mercator)
  * drawn in a corner of the main map with its own layers, e.g. Europe enlarged
  * or Singapore and Hong Kong next to a world map. The covered area is outlined
  * on the main map with a leader line to the frame. Add it after the main
  * layers so it is drawn (and hit-tested) on top.
+ *
+ * `sync: true` makes it a magnifier that follows the main map's centre and
+ * zoom; `attach(map)` wires clicks on the inset to the main map (a fixed inset
+ * focuses the main map on the clicked place at the inset's zoom, a synced one
+ * pans there).
  */
 export class InsetLayer extends BaseLayer<InsetOptions> {
   readonly type = "inset";
   private box = { x: 0, y: 0, w: 0, h: 0 };
   private lang: Lang = "zh";
+  /** The inset view of the last frame (follows the main map with `sync`). */
+  private view: { center: [number, number]; zoom: number } = { center: [0, 0], zoom: 2 };
+  /** [lat, lng] under the pointer at the last hit test inside the frame. */
+  private pointer: [number, number] | null = null;
 
   constructor(options: InsetOptions) {
     super(options, "inset");
+    this.view = { center: options.center, zoom: options.zoom };
+  }
+
+  /** The inset's current centre and zoom (after following the main map when `sync` is on). */
+  getView(): { center: [number, number]; zoom: number } {
+    return { center: [...this.view.center] as [number, number], zoom: this.view.zoom };
+  }
+
+  /**
+   * Wire clicks on the inset to the main map: a fixed inset focuses the main
+   * map on the clicked place at the inset's zoom; a synced inset pans there
+   * (keeping the zoom). Returns an unsubscribe function.
+   */
+  attach(map: InsetHost): () => void {
+    return map.on("click", (hit) => void this.applyClick(hit, map.getLeafletMap()));
+  }
+
+  /** What `attach` does for one click: moves `map` when `hit` is on this inset; returns whether it did. */
+  applyClick(hit: HitResult, map: ReturnType<InsetHost["getLeafletMap"]>): boolean {
+    if (hit.layerId !== this.id || !this.pointer) return false;
+    if (this.options.sync) map.panTo(this.pointer);
+    else map.setView(this.pointer, Math.max(map.getZoom(), Math.floor(this.view.zoom)));
+    return true;
   }
 
   /** Frame rectangle in container px for a `width` × `height` map. */
@@ -78,6 +136,9 @@ export class InsetLayer extends BaseLayer<InsetOptions> {
     this.lang = c.lang;
     const box = (this.box = this.frame(c.width, c.height));
     const circle = o.shape === "circle";
+    const mercatorHost = c.engine !== "projected";
+    this.view = o.sync && mercatorHost ? { center: mercatorCenter(c.project, c.zoom, c.width, c.height), zoom: Math.min(18, c.zoom + (o.zoomOffset ?? 2)) } : { center: o.center, zoom: o.zoom };
+    const view = this.view;
     const r = Math.min(box.w, box.h) / 2;
     const cx = box.x + box.w / 2;
     const cy = box.y + box.h / 2;
@@ -88,11 +149,11 @@ export class InsetLayer extends BaseLayer<InsetOptions> {
       else roundedRect(ctx, box.x, box.y, box.w, box.h, 6);
     };
     // Covered area on the main map (when it is not a mercator view, skip it).
-    if (o.leader !== false && c.engine !== "projected") {
+    if (o.leader !== false && mercatorHost) {
       const vw = circle ? 2 * r : box.w;
       const vh = circle ? 2 * r : box.h;
-      const nw = unprojectMercator(o.center, o.zoom, vw, vh, 0, 0);
-      const se = unprojectMercator(o.center, o.zoom, vw, vh, vw, vh);
+      const nw = unprojectMercator(view.center, view.zoom, vw, vh, 0, 0);
+      const se = unprojectMercator(view.center, view.zoom, vw, vh, vw, vh);
       const a = c.project(nw[0], nw[1]);
       const b = c.project(se[0], se[1]);
       const ex = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
@@ -156,9 +217,9 @@ export class InsetLayer extends BaseLayer<InsetOptions> {
     shapePath();
     ctx.clip();
     ctx.translate(box.x, box.y);
-    const project = mercatorProjector(o.center, o.zoom, box.w, box.h);
+    const project = mercatorProjector(view.center, view.zoom, box.w, box.h);
     if (o.basemap !== false) drawBasemap(ctx, c.theme.basemap, project, box.w, box.h);
-    const inner: LayerContext = { ...c, width: box.w, height: box.h, project, zoom: o.zoom, reserved: [], highlight: null };
+    const inner: LayerContext = { ...c, width: box.w, height: box.h, project, zoom: view.zoom, reserved: [], highlight: null };
     for (const l of o.layers) l.draw({ ...inner, highlight: this.childHot?.layer === l ? this.childHot.key : null });
     ctx.restore();
     // Frame and caption.
@@ -195,6 +256,7 @@ export class InsetLayer extends BaseLayer<InsetOptions> {
 
   /** Inside the frame: the child layers' hit (topmost first), or the frame itself so layers below are not hit through it. */
   hitTest(p: Point): HitResult | null {
+    this.pointer = null;
     if (!this.inside(p)) {
       if (this.childHot) {
         this.childHot = null;
@@ -203,6 +265,7 @@ export class InsetLayer extends BaseLayer<InsetOptions> {
       return null;
     }
     const q = { x: p.x - this.box.x, y: p.y - this.box.y };
+    this.pointer = unprojectMercator(this.view.center, this.view.zoom, this.box.w, this.box.h, q.x, q.y);
     for (let i = this.options.layers.length - 1; i >= 0; i--) {
       const l = this.options.layers[i];
       const hit = l.hitTest?.(q);
@@ -219,7 +282,7 @@ export class InsetLayer extends BaseLayer<InsetOptions> {
       this.invalidate?.();
     }
     const zh = this.lang === "zh";
-    return { layerId: this.id, key: "frame", title: this.options.title ?? (zh ? "插图" : "Inset"), subtitle: zh ? "局部放大视图" : "Enlarged view" };
+    return { layerId: this.id, key: "frame", title: this.options.title ?? (zh ? "插图" : "Inset"), subtitle: zh ? "局部放大视图" : "Enlarged view", rows: [[zh ? "提示" : "Tip", this.options.sync ? (zh ? "点击让主图移到这里" : "Click to pan the main map here") : zh ? "点击让主图聚焦到这里" : "Click to focus the main map here"]] };
   }
 
   /** The inset shares the main map's legend (pass child layers with the same options); none of its own. */

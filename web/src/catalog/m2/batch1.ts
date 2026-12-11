@@ -67,13 +67,14 @@ export const API_B1: Record<string, ChartApi> = {
       { name: "minPoints", type: "number", default: "2", description: b("少于这个数的格子画成单点", "Cells with fewer points are drawn as single points") },
       { name: "maxRadius", type: "number", default: "26", description: b("最大数字圆半径（像素），面积按 √ 缩放", "Radius of the largest cluster in px (sqrt scale)") },
       { name: "sumWeight", type: "boolean", default: "false", description: b("数字显示 weight 之和而不是点数", "Show the sum of weights instead of the count") },
+      { name: "transition", type: "number", default: "350", description: b("缩放后拆分/合并动画的时长（毫秒），0 关闭；系统开启“减少动态效果”时和静态图里不播放", "Split/merge animation after a zoom, in ms; 0 turns it off; skipped under prefers-reduced-motion and in still images") },
       { name: "color / scheme", type: "string", default: "theme", description: b("颜色；默认取主题分类色的第一个", "Colour; default is the theme's first categorical colour") },
       { name: "title / unit", type: "string", default: '"聚合"', description: b("图例和提示框的字段名", "Legend and tooltip label") },
     ],
     controls: [themeControl, langControl, { key: "cellSize", label: b("网格大小", "Cell size"), kind: "range", min: 32, max: 120, step: 8, default: 64 }, { key: "sumWeight", label: b("累加 weight", "Sum weights"), kind: "toggle", default: false }, pointsControl(800)],
     dataNotes: b(
-      `${SAMPLE_NOTE.zh} 聚合不依赖第三方库：在世界像素坐标里按网格分组（锚定在经纬度 0,0，平移时不变），再合并离得太近的组。点击数字圆放大到这一组。`,
-      `${SAMPLE_NOTE.en} No third-party dependency: points are grouped on a grid in world pixels (anchored at 0°,0°, stable while panning), then groups that ended up too close merge. Click a cluster to zoom into it.`,
+      `${SAMPLE_NOTE.zh} 聚合不依赖第三方库：在世界像素坐标里按网格分组（锚定在经纬度 0,0，平移时不变），再合并离得太近的组。点击数字圆放大到这一组；缩放后，新的组从原来的数字圆里分出来（或飞进合并后的圆），约 0.35 秒，系统开启“减少动态效果”时直接跳到结果。`,
+      `${SAMPLE_NOTE.en} No third-party dependency: points are grouped on a grid in world pixels (anchored at 0°,0°, stable while panning), then groups that ended up too close merge. Click a cluster to zoom into it; after a zoom, new groups split out of their parent circle (or glide into the merged one) over about 0.35 s, jumping straight to the result under prefers-reduced-motion.`,
     ),
   },
   pulse: {

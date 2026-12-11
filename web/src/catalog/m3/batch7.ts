@@ -35,8 +35,8 @@ export const API_B7: Record<string, ChartApi> = {
       { key: "labels", label: b("节点名", "Labels"), kind: "toggle", default: true },
     ],
     dataNotes: b(
-      "演示数据是虚构的：本科 → 硕士 → 博士所在国家的学生流动路径和人数都是编的，只用来展示图形。地点用国家中心点；同一段路上的带并排堆叠（顺序固定），在节点处用三次曲线平滑地分叉、汇合。节点圆的大小是经过它的最大流量（流入、流出取大）。路线多了会难读，适合少数几条主干。路段画成屏幕直线，不走大圆。",
-      "Demo data is invented: study paths (bachelor → master → PhD country) and counts are made up, only to show the chart. Places are country centroids; ribbons sharing a segment stack side by side in a fixed order and split / merge smoothly at nodes with cubic curves. Node size is its largest throughput (in or out). Hard to read with many routes: use it for a few trunk flows. Segments are straight on screen, not great circles.",
+      "演示数据是虚构的：本科 → 硕士 → 博士所在国家的学生流动路径和人数都是编的，只用来展示图形。地点用国家中心点；同一段路上的带并排堆叠（顺序固定），在节点处用三次曲线平滑地分叉、汇合。节点圆的大小是经过它的最大流量（流入、流出取大）。路线多了会难读，适合少数几条主干。路段画成屏幕直线，不走大圆。节点名在节点四周 8 个候选位置里挑：不出画布、不压已放的标签，尽量少压带子；实在放不下就省略。",
+      "Demo data is invented: study paths (bachelor → master → PhD country) and counts are made up, only to show the chart. Places are country centroids; ribbons sharing a segment stack side by side in a fixed order and split / merge smoothly at nodes with cubic curves. Node size is its largest throughput (in or out). Hard to read with many routes: use it for a few trunk flows. Segments are straight on screen, not great circles. Node labels pick one of 8 spots around the node: inside the canvas, clear of labels already placed, covering as little ribbon as possible; a label with no room is skipped.",
     ),
   },
   bundling: {

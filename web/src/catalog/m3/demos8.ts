@@ -23,7 +23,9 @@ export function b8Layers(id: string, s: DemoState, lang: Lang): Layer[] | null {
           position: String(s.position ?? "top-right") as CornerPosition,
           shape: s.shape === "circle" ? "circle" : "rect",
           leader: s.leader !== false,
-          title: L(r.zh, r.en),
+          title: s.sync === true ? L("放大镜（主图中心 ×4）", "Magnifier (map centre ×4)") : L(r.zh, r.en),
+          sync: s.sync === true,
+          zoomOffset: 2,
         }),
       ];
     }

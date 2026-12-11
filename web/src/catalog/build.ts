@@ -23,7 +23,7 @@ export function buildCatalog(base: string, version: string) {
     engines: {
       leaflet: "SuperlightMap: interactive Web Mercator map (pan, zoom, tooltip, legend, PNG export)",
       still: "renderStill(canvas, options): one frame, no DOM (thumbnails, PNG, Node)",
-      projected: "planned (M3): other projections and globe",
+      projected: "ProjectedMap: equal-earth, robinson, mercator (flat; centralMeridian e.g. 0 / 105 / 150, antimeridian clipped) and orthographic globe (drag to rotate)",
       webgl: "planned (M4): large data",
     },
     themes: ["hologram", "nightfall", "paper"],
