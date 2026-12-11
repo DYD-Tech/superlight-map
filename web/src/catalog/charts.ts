@@ -662,8 +662,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "high",
     "priority": "P2",
     "milestone": "M4",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "hillshade",
@@ -682,8 +682,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "high",
     "priority": "P2",
     "milestone": "M4",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "globe",
@@ -865,8 +865,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "high",
     "priority": "P2",
     "milestone": "M4",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "linked-views",

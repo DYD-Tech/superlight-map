@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-/** `vite build` writes the ESM entry dist/index.js; Leaflet stays external. */
+/** `vite build` writes the ESM entries dist/index.js and dist/data/elevation.js (the elevation pack); Leaflet stays external. */
 export default defineConfig({
   build: {
     target: "es2020",
@@ -8,7 +8,7 @@ export default defineConfig({
     sourcemap: true,
     minify: false,
     lib: {
-      entry: { index: "src/index.ts" },
+      entry: { index: "src/index.ts", "data/elevation": "src/data/elevation.ts" },
       formats: ["es"],
     },
     rollupOptions: {

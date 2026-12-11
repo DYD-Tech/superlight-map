@@ -34,6 +34,12 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./data/elevation": {
+      "superlight-map-source": "./src/data/elevation.ts",
+      "types": "./dist/types/data/elevation.d.ts",
+      "import": "./dist/data/elevation.js",
+      "default": "./dist/data/elevation.js"
+    },
     "./style.css": {
       "superlight-map-source": "./src/styles/superlight-map.css",
       "default": "./dist/style.css"

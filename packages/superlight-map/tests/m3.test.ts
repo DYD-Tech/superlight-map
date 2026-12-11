@@ -1,6 +1,7 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
-import { BundlingLayer, ChoroplethLayer, ContourLayer, InsetLayer, MinimapLayer, unprojectMercator, DotDensityLayer, IsochroneLayer, SankeyLayer, VoronoiLayer, bundleEdges, dotsInCountry, kernelDensity, marchingSquares, mercatorProjector, renderStill, resolveCountry, voronoiCells, type Layer } from "../src/index";
+import { BundlingLayer, ChoroplethLayer, ContourLayer, ExtrusionLayer, HillshadeLayer, VectorFieldLayer, hillshadeGrid, sampleDem, sampleField, InsetLayer, MinimapLayer, unprojectMercator, DotDensityLayer, IsochroneLayer, SankeyLayer, VoronoiLayer, bundleEdges, dotsInCountry, kernelDensity, marchingSquares, mercatorProjector, renderStill, resolveCountry, voronoiCells, type Layer } from "../src/index";
+import { worldElevation1d } from "../src/data/elevation";
 
 const W = 720;
 const H = 400;
@@ -236,5 +237,81 @@ describe("minimap", () => {
     expect(jump?.key).toBe("jump");
     cb!(jump as never);
     expect(panned).not.toBeNull();
+  });
+});
+
+describe("extrusion", () => {
+  const data = [{ code: "US", value: 100 }, { code: "BR", value: 25 }, { code: "CN", value: 80 }];
+  it("caps heights and draws back to front with a 2D alternative", () => {
+    const layer = new ExtrusionLayer({ data, maxHeight: 50 });
+    expect(layer.heightOf(100)).toBe(50);
+    expect(layer.heightOf(25)).toBe(12.5);
+    expect(new ExtrusionLayer({ data, maxHeight: 50, scale: "sqrt" }).heightOf(25)).toBe(25);
+    still([layer]);
+    // The top of the US prism is lifted by 50 px: a point 50 px above its centroid hits it.
+    const us = project(39, -98);
+    expect(layer.hitTest({ x: us.x, y: us.y - 50 })?.title).toBe("美国");
+    const flat = new ExtrusionLayer({ data, extrude: false });
+    still([flat]);
+    expect(flat.hitTest(us)?.title).toBe("美国");
+    expect(flat.legend({ kind: "dark" } as never, "zh").note).toMatch(/2D/);
+  });
+});
+
+describe("hillshade", () => {
+  it("decodes the elevation pack and shades slopes facing the light brighter", () => {
+    const dem = worldElevation1d();
+    expect(dem.values.length).toBe(361 * 181);
+    // Tibetan Plateau is high, mid-Pacific is sea (0).
+    expect(sampleDem(dem, 33, 88)!).toBeGreaterThan(3500);
+    expect(sampleDem(dem, 0, -150)).toBe(0);
+    // A synthetic cone: its north-west flank is lit, the south-east flank is in shadow.
+    const W = 41;
+    const values = new Float32Array(W * W);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) values[j * W + i] = Math.max(0, 3000 - 300 * Math.hypot(i - 20, j - 20));
+    const cone = { width: W, height: W, west: 0, east: 40, north: 20, south: -20, values };
+    const { shade } = hillshadeGrid(cone);
+    expect(shade[15 * W + 15]).toBeGreaterThan(0.1); // NW flank
+    expect(shade[25 * W + 25]).toBeLessThan(-0.1); // SE flank
+    expect(hillshadeGrid(cone)).toBe(hillshadeGrid(cone));
+  });
+  it("draws on the still engine and reports the elevation under the pointer", () => {
+    const layer = new HillshadeLayer({ dem: worldElevation1d(), tint: true });
+    still([layer]);
+    expect(layer.hitTest(project(33, 88))?.title).toMatch(/海拔约/);
+    expect(layer.hitTest(project(0, -150))).toBeNull();
+    expect(layer.legend({ kind: "dark" } as never, "zh").kind).toBe("ramp");
+  });
+});
+
+describe("vector field", () => {
+  const W = 73;
+  const H = 37;
+  const u = new Float32Array(W * H).fill(10);
+  const v = new Float32Array(W * H).fill(0);
+  const field = { width: W, height: H, west: -180, east: 180, north: 90, south: -90, u, v };
+  it("samples bilinearly and wraps longitude", () => {
+    expect(sampleField(field, 10, 20)).toEqual([10, 0]);
+    expect(sampleField(field, 10, 540)).toEqual([10, 0]);
+  });
+  it("draws eastward streamlines on the still engine and particles in motion", () => {
+    const layer = new VectorFieldLayer({ field });
+    still([layer]);
+    const lines = layer.streamlines({ project, width: W * 10, height: 400 });
+    expect(lines.length).toBeGreaterThan(5);
+    for (const l of lines.slice(0, 5)) {
+      expect(l.pts.at(-1)!.x).toBeGreaterThan(l.pts[0].x);
+      expect(Math.abs(l.pts.at(-1)!.y - l.pts[0].y)).toBeLessThan(1);
+    }
+    const hit = layer.hitTest(project(10, 20));
+    expect(hit?.title).toBe("10 m/s");
+    expect(hit?.subtitle).toMatch(/东/);
+    expect(layer.isAnimated(false)).toBe(true);
+    expect(layer.isAnimated(true)).toBe(false);
+    const canvas = createCanvas(W, H);
+    const ctx = canvas.getContext("2d");
+    const c = { ctx, width: 720, height: 400, project, zoom: 2, theme: { kind: "dark", basemap: {} }, base: {}, light: false, engine: "leaflet", lang: "zh", reducedMotion: false, highlight: null, reserved: [] } as never;
+    layer.drawMotion(c, 0);
+    layer.drawMotion(c, 0.016);
   });
 });

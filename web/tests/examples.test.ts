@@ -39,6 +39,7 @@ describe("AI-ready examples typecheck", () => {
       lib: ["lib.es2022.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
       paths: {
         "superlight-map": [resolve(__dirname, "../../packages/superlight-map/src/index.ts")],
+        "superlight-map/data/elevation": [resolve(__dirname, "../../packages/superlight-map/src/data/elevation.ts")],
         "@napi-rs/canvas": [resolve(__dirname, "../../packages/superlight-map/node_modules/@napi-rs/canvas")],
       },
       types: ["node"],

@@ -117,3 +117,41 @@ export function collaborationEdges(n: number, hubs: [string, number, number, num
   bundleCache.set(n, out);
   return out;
 }
+
+/** Vector field: a SYNTHETIC wind-like u/v field (m/s) on a 2.5° grid: westerly jets, trade easterlies, a few vortices and meridional waves. Analytic, not weather data. */
+export const WIND_VORTICES: [lat: number, lng: number, strength: number, radius: number][] = [
+  [55, -30, 18, 9], [48, 160, 16, 10], [-50, 40, -18, 10], [-45, -110, -15, 9], [18, 130, 14, 5], [15, -60, 12, 5],
+];
+let windCache: { width: number; height: number; west: number; east: number; north: number; south: number; u: Float32Array; v: Float32Array } | null = null;
+export function windField() {
+  if (windCache) return windCache;
+  const W = 145;
+  const H = 73;
+  const u = new Float32Array(W * H);
+  const v = new Float32Array(W * H);
+  for (let j = 0; j < H; j++) {
+    const lat = 90 - j * 2.5;
+    const a = Math.abs(lat);
+    for (let i = 0; i < W; i++) {
+      const lng = -180 + i * 2.5;
+      let uu = 22 * Math.exp(-(((a - 45) / 11) ** 2)) - 7 * Math.exp(-(((a - 14) / 8) ** 2));
+      let vv = 7 * Math.sin((lng * 4 * Math.PI) / 180 + lat / 20) * Math.exp(-(((a - 48) / 12) ** 2));
+      for (const [la, ln, s, r] of WIND_VORTICES) {
+        let dx = lng - ln;
+        if (dx > 180) dx -= 360;
+        if (dx < -180) dx += 360;
+        dx *= Math.cos((lat * Math.PI) / 180);
+        const dy = lat - la;
+        const d = Math.hypot(dx, dy);
+        if (d < 1e-6) continue;
+        const f = (s * (d / r)) * Math.exp(0.5 * (1 - (d / r) ** 2));
+        uu += (-dy / d) * f;
+        vv += (dx / d) * f;
+      }
+      u[j * W + i] = uu;
+      v[j * W + i] = vv;
+    }
+  }
+  windCache = { width: W, height: H, west: -180, east: 180, north: 90, south: -90, u, v };
+  return windCache;
+}

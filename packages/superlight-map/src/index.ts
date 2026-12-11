@@ -37,6 +37,9 @@ export { SankeyLayer, type SankeyOptions, type SankeyDatum } from "./layers/sank
 export { BundlingLayer, bundleEdges, type BundlingOptions, type BundleEdge } from "./layers/bundling";
 export { InsetLayer, unprojectMercator, type InsetOptions, type CornerPosition } from "./layers/inset";
 export { MinimapLayer, type MinimapOptions, type MinimapHost } from "./layers/minimap";
+export { ExtrusionLayer, type ExtrusionOptions, type ExtrusionDatum } from "./layers/extrusion";
+export { HillshadeLayer, hillshadeGrid, sampleDem, type HillshadeOptions, type DemGrid } from "./layers/hillshade";
+export { VectorFieldLayer, sampleField, type VectorFieldOptions, type VectorGrid } from "./layers/vectorField";
 // Time, small multiples and linked views
 export { Timeline, filterByTime, countByTime, type TimelineOptions } from "./core/timeline";
 export { TimelineControl, type TimelineControlOptions } from "./map/TimelineControl";
