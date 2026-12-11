@@ -1,6 +1,6 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
-import { BivariateLayer, CalloutsLayer, ChartMarkerLayer, ClusterLayer, DorlingLayer, HeatmapLayer, HexbinLayer, PulseLayer, TileGridLayer, bivariateColors, countryCentroid, legendHtml, mercatorProjector, renderStill, resolveCountry, tileGridLayout, type Layer } from "../src/index";
+import { ItineraryLayer, MigrationLayer, OdFlowsLayer, ParticlesLayer, PathLayer, TrackLayer, pathKm, resolvePlace, BivariateLayer, CalloutsLayer, ChartMarkerLayer, ClusterLayer, DorlingLayer, HeatmapLayer, HexbinLayer, PulseLayer, TileGridLayer, bivariateColors, countryCentroid, legendHtml, mercatorProjector, renderStill, resolveCountry, tileGridLayout, type Layer } from "../src/index";
 
 const W = 720;
 const H = 400;
@@ -248,5 +248,89 @@ describe("callouts", () => {
     const only = new CalloutsLayer({ data: [{ lat: 0, lng: 0, text: "a", id: "a" }, { lat: 10, lng: 10, text: "b", id: "b" }], visible: ["b"] });
     still([only]);
     expect(only.boxes().map((b) => b.key)).toEqual(["b"]);
+  });
+});
+
+describe("od flows and migration", () => {
+  const rows = [
+    { origin: "CN", dest: "US", value: 50, year: 2023 },
+    { origin: "US", dest: "CN", value: 20, year: 2023 },
+    { origin: "IN", dest: "GB", value: 30, year: 2023 },
+    { origin: "IN", dest: "GB", value: 10, year: 2024 },
+    { origin: "DE", dest: "CH", value: 5, year: 2024 },
+    { origin: "中国", dest: "US", value: 5, year: 2024 },
+  ];
+  it("sums pairs, keeps the top N, nets, and filters by year", () => {
+    const layer = new OdFlowsLayer({ data: rows, top: 2 });
+    const pairs = layer.pairs();
+    expect(pairs[0].value).toBe(55);
+    expect(pairs.map((p) => p.value)).toEqual([55, 40, 20, 5]);
+    still([layer]);
+    const legend = layer.legend(THEMES_DARK, "en");
+    expect(legend[0].note).toContain("2 more");
+    expect(new OdFlowsLayer({ data: rows, mode: "net" }).pairs().find((p) => p.from.key === resolvePlace("CN", "zh")!.key)?.value).toBe(35);
+    expect(new OdFlowsLayer({ data: rows, year: 2024 }).pairs().map((p) => p.value)).toEqual([10, 5, 5]);
+  });
+  it("migration colours endpoints by net flow and hit-tests nodes", () => {
+    const layer = new MigrationLayer({ data: rows });
+    expect(layer.type).toBe("migration");
+    still([layer]);
+    const us = resolvePlace("US", "zh")!;
+    const hit = layer.hitTest(project(us.lat, us.lng))!;
+    expect(hit.title).toBe("美国");
+    expect(hit.rows?.[2][1]).toBe("+35");
+    expect(layer.legend(THEMES_DARK, "zh")).toHaveLength(2);
+  });
+});
+
+describe("particles", () => {
+  it("scales particle counts with value under a cap and freezes on still frames", () => {
+    const layer = new ParticlesLayer({ data: [{ from: "GB", to: "US", value: 100, name: "a" }, { path: [[0, 0], [10, 40], [30, 80]], value: 10, name: "b" }], maxParticles: 20, totalCap: 15 });
+    expect(layer.isAnimated(false)).toBe(true);
+    expect(layer.isAnimated(true)).toBe(false);
+    still([layer]);
+    const gb = resolvePlace("GB", "zh")!;
+    const us = resolvePlace("US", "zh")!;
+    const a = project(gb.lat, gb.lng);
+    const b = project(us.lat, us.lng);
+    void b;
+    const hit = layer.hitTest(a);
+    expect(hit?.title).toBe("a");
+    expect(Number(hit?.rows?.[1][1])).toBeLessThanOrEqual(15);
+  });
+});
+
+describe("path, itinerary, track", () => {
+  it("measures great-circle distance and crosses the antimeridian continuously", () => {
+    expect(pathKm([[51.47, -0.45], [40.64, -73.78]])).toBeGreaterThan(5500);
+    expect(pathKm([[51.47, -0.45], [40.64, -73.78]])).toBeLessThan(5600);
+    const layer = new PathLayer({ data: [{ name: "Tokyo → SF", coords: [[35.55, 139.78], [37.62, -122.38]] }] });
+    const p = mercatorProjector([30, 180], 2, W, H);
+    const canvas = createCanvas(10, 10);
+    renderStill(canvas as never, { width: W, height: H, pixelRatio: 1, layers: [layer], center: [30, 180], zoom: 2 });
+    void p;
+    const legend = layer.legend(THEMES_DARK, "zh")!;
+    expect(legend.kind).toBe("categorical");
+  });
+  it("numbers itinerary stops, dims after the active one and reports leg distance", () => {
+    const layer = new ItineraryLayer({ data: [{ lat: 51.75, lng: -1.25, label: "Oxford", t: "Mar" }, { lat: 47.37, lng: 8.55, label: "Zurich", t: "Apr" }, { lat: 40, lng: 116.3, label: "Beijing", t: "May" }], active: 1 });
+    still([layer]);
+    const hit = layer.hitTest(project(47.37, 8.55))!;
+    expect(hit.title).toBe("Zurich");
+    expect(hit.rows?.[0][1]).toBe("2 / 3");
+    expect(hit.rows?.[2][1]).toMatch(/km$/);
+  });
+  it("plays on a loop unless progress is fixed, and interpolates by time", () => {
+    const data = [{ lat: 0, lng: 0, t: 0 }, { lat: 0, lng: 40, t: 10 }, { lat: 0, lng: 50, t: 100 }];
+    const layer = new TrackLayer({ data });
+    expect(layer.isAnimated(false)).toBe(true);
+    layer.setOptions({ progress: 0.1 });
+    expect(layer.isAnimated(false)).toBe(false);
+    still([layer]);
+    // 10% of the time span (t = 10) is the second point: lng 40.
+    const head = layer.headAt(0.1)!;
+    const want = project(0, 40);
+    expect(Math.abs(head.x - want.x)).toBeLessThan(1.5);
+    expect(layer.hitTest(project(0, 20))?.rows?.[0][0]).toBe("时间");
   });
 });

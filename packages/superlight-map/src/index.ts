@@ -19,6 +19,12 @@ export { BivariateLayer, bivariateColors, type BivariateOptions, type BivariateD
 export { DorlingLayer, type DorlingOptions, type DorlingDatum } from "./layers/dorling";
 export { TileGridLayer, tileGridLayout, type TileGridOptions, type TileGridDatum } from "./layers/tileGrid";
 export { CalloutsLayer, type CalloutsOptions, type CalloutDatum } from "./layers/callouts";
+export { OdFlowsLayer, MigrationLayer, type OdFlowsOptions, type OdDatum } from "./layers/odFlows";
+export { ParticlesLayer, type ParticlesOptions, type ParticlePath } from "./layers/particles";
+export { PathLayer, pathKm, type PathOptions, type PathDatum } from "./layers/path";
+export { ItineraryLayer, type ItineraryOptions, type ItineraryStop } from "./layers/itinerary";
+export { TrackLayer, type TrackOptions, type TrackPoint } from "./layers/track";
+export { resolvePlace, type Place } from "./layers/routeShared";
 export type { SymbolShape } from "./layers/shared";
 // Shared components and tokens
 export { legendHtml, drawLegends, surfaceVars, type LegendSpec } from "./core/legend";

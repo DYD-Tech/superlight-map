@@ -1,7 +1,7 @@
 /** Demo layers of the M2 chart types (library imports live here, not in the API notes). */
-import { BivariateLayer, CalloutsLayer, ChartMarkerLayer, ClusterLayer, DorlingLayer, HeatmapLayer, HexbinLayer, MarkersLayer, PulseLayer, TileGridLayer, type Layer } from "superlight-map";
+import { ItineraryLayer, MigrationLayer, OdFlowsLayer, ParticlesLayer, PathLayer, TrackLayer, BivariateLayer, CalloutsLayer, ChartMarkerLayer, ClusterLayer, DorlingLayer, HeatmapLayer, HexbinLayer, MarkersLayer, PulseLayer, TileGridLayer, type Layer } from "superlight-map";
 import { COUNTRY_PAPERS, INSTITUTIONS } from "../../data/demoData";
-import { CITES_PER_PAPER, LIVE_EVENTS, OUTPUT_MIX, OUTPUT_PARTS, STORY_NOTES, samplePoints } from "../../data/m2Data";
+import { FLIGHT, PAPER_FLOWS, RESEARCHER_MOVES, ROUTES, TRIP, CITES_PER_PAPER, LIVE_EVENTS, OUTPUT_MIX, OUTPUT_PARTS, STORY_NOTES, samplePoints } from "../../data/m2Data";
 import type { DemoState } from "../apiKit";
 
 type Lang = "zh" | "en";
@@ -84,6 +84,34 @@ export function m2DemoLayers(id: string, s: DemoState, lang: Lang): Layer[] {
         }),
       ];
     }
+    case "od-flows":
+    case "migration": {
+      const year = s.year && s.year !== "all" ? Number(s.year) : null;
+      const opts = {
+        id,
+        data: RESEARCHER_MOVES.map(([origin, dest, value, y]) => ({ origin, dest, value, year: y })),
+        top: Number(s.top ?? 12),
+        year,
+        title: id === "migration" ? L("研究人员迁移", "Researcher migration") : L("研究人员流动", "Researcher moves"),
+        unit: L("人", ""),
+      };
+      return id === "migration"
+        ? [new MigrationLayer({ ...opts, netScheme: String(s.netScheme ?? "teal-coral") })]
+        : [new OdFlowsLayer({ ...opts, mode: (s.mode as "both") ?? "both", maxWidth: Number(s.maxWidth ?? 9) })];
+    }
+    case "particles": {
+      const at = (n: string) => {
+        const i = INSTITUTIONS.find((x) => x[0] === n)!;
+        return { lat: i[1], lng: i[2], name: n };
+      };
+      return [new ParticlesLayer({ id, data: PAPER_FLOWS.map(([f, t, value]) => ({ name: `${f} → ${t}`, from: at(f), to: at(t), value })), maxParticles: Number(s.maxParticles ?? 26), speed: Number(s.speed ?? 60), guides: s.guides !== false, title: L("合作论文", "Joint papers"), unit: L("篇", "") })];
+    }
+    case "path":
+      return [new PathLayer({ id, data: ROUTES.map(([zh, en, coords]) => ({ name: lang === "zh" ? zh : en, coords })), gradient: s.gradient !== false, arrowEvery: Number(s.arrowEvery ?? 140), units: (s.units as "km") ?? "km", dashed: s.dashed === true })];
+    case "itinerary":
+      return [new ItineraryLayer({ id, data: TRIP.map(([zh, en, lat, lng, t]) => ({ label: lang === "zh" ? zh : en, lat, lng, t })), active: Number(s.active ?? TRIP.length) - 1, times: s.times !== false, dashed: s.dashed === true, title: L("2024 学术行程", "2024 trip") })];
+    case "track":
+      return [new TrackLayer({ id, data: FLIGHT.map(([lat, lng, t]) => ({ lat, lng, t })), duration: Number(s.duration ?? 8), tail: Number(s.tail ?? 0.25), progress: typeof s.progress === "number" ? s.progress : null, formatTime: (t) => `+${t.toFixed(1)} h`, title: L("科考航线", "Research flight") })];
   }
   return [];
 }
@@ -95,4 +123,7 @@ export const M2_THUMB_STATE: Record<string, DemoState> = {
   cluster: { cellSize: 56 },
   dorling: { maxRadius: 26 },
   callouts: { step: 3 },
+  track: { progress: 0.62 },
+  "od-flows": { top: 8 },
+  migration: { top: 8 },
 };

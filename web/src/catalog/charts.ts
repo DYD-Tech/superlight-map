@@ -422,8 +422,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "particles",
@@ -442,8 +442,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "migration",
@@ -462,8 +462,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "sankey",
@@ -542,8 +542,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "low",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "itinerary",
@@ -562,8 +562,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "low",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "track",
@@ -582,8 +582,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "timeline",

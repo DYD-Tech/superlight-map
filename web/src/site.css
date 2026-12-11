@@ -278,3 +278,6 @@ code { font-family: var(--mono); font-size: 0.88em; color: #cfeaff; }
 @media (max-width: 960px) { .k-recipe { grid-template-columns: 1fr; } }
 .k-recipe .c-code pre { max-height: 560px; }
 .h-famlink { margin: -8px 0 14px; font-size: 13.5px; } .h-famlink a { color: var(--muted); }
+.c-play { position: absolute; z-index: 800; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(8, 18, 28, 0.82); border: 1px solid rgba(140, 200, 255, 0.18); color: #cfe6f5; font-size: 12px; }
+.c-play input[type="range"] { width: min(260px, 40vw); }
+.c-play .s-btn { padding: 3px 10px; font-size: 12px; }

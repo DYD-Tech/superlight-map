@@ -161,3 +161,39 @@ export const STORY_NOTES: { lat: number; lng: number; title: [string, string]; t
   { id: "usp", lat: -23.561, lng: -46.731, title: ["圣保罗大学", "University of São Paulo"], text: ["南美第一条引用", "First citation from South America"] },
   { id: "sydney", lat: -33.889, lng: 151.19, title: ["悉尼大学", "University of Sydney"], text: ["引用 6 次", "Cited 6 times"] },
 ];
+
+/** Researcher moves between countries: [origin, dest, people, year]. ILLUSTRATIVE sample values. */
+export const RESEARCHER_MOVES: [origin: string, dest: string, value: number, year: number][] = [
+  ["CN", "US", 120, 2021], ["US", "CN", 45, 2021], ["IN", "US", 95, 2021], ["IN", "GB", 40, 2021], ["DE", "CH", 30, 2021], ["GB", "US", 35, 2021], ["US", "GB", 28, 2021], ["BR", "PT", 18, 2021], ["CN", "SG", 22, 2021], ["FR", "CA", 15, 2021],
+  ["CN", "US", 105, 2022], ["US", "CN", 52, 2022], ["IN", "US", 100, 2022], ["IN", "GB", 48, 2022], ["DE", "CH", 33, 2022], ["GB", "US", 30, 2022], ["US", "GB", 31, 2022], ["BR", "PT", 21, 2022], ["CN", "SG", 26, 2022], ["NG", "GB", 14, 2022],
+  ["CN", "US", 88, 2023], ["US", "CN", 58, 2023], ["IN", "US", 110, 2023], ["IN", "GB", 55, 2023], ["DE", "CH", 35, 2023], ["GB", "US", 26, 2023], ["US", "GB", 34, 2023], ["BR", "PT", 24, 2023], ["CN", "SG", 31, 2023], ["IN", "AU", 27, 2023],
+  ["CN", "US", 80, 2024], ["US", "CN", 61, 2024], ["IN", "US", 104, 2024], ["IN", "GB", 60, 2024], ["DE", "CH", 38, 2024], ["GB", "US", 24, 2024], ["US", "GB", 37, 2024], ["BR", "PT", 25, 2024], ["CN", "SG", 35, 2024], ["IN", "AU", 32, 2024], ["KR", "US", 22, 2024], ["IR", "DE", 17, 2024],
+];
+
+/** Long routes for the path demo: [name zh, name en, vertices]. Real airport coordinates. */
+export const ROUTES: [zh: string, en: string, coords: [number, number][]][] = [
+  ["伦敦—新加坡—悉尼", "London–Singapore–Sydney", [[51.47, -0.45], [1.36, 103.99], [-33.95, 151.18]]],
+  ["东京—旧金山", "Tokyo–San Francisco", [[35.55, 139.78], [37.62, -122.38]]],
+  ["开普敦—珀斯", "Cape Town–Perth", [[-33.97, 18.6], [-31.94, 115.97]]],
+];
+
+/** A conference itinerary: [city zh, city en, lat, lng, date]. Real coordinates, invented trip. */
+export const TRIP: [zh: string, en: string, lat: number, lng: number, t: string][] = [
+  ["波士顿", "Boston", 42.36, -71.094, "2024-02-12"],
+  ["牛津", "Oxford", 51.754, -1.254, "2024-03-02"],
+  ["苏黎世", "Zurich", 47.376, 8.548, "2024-03-18"],
+  ["班加罗尔", "Bangalore", 13.021, 77.567, "2024-04-22"],
+  ["北京", "Beijing", 39.987, 116.316, "2024-05-06"],
+  ["东京", "Tokyo", 35.713, 139.762, "2024-05-20"],
+];
+
+/** A research-flight track: [lat, lng, hours since departure]. Real waypoints, invented timing. */
+export const FLIGHT: [lat: number, lng: number, t: number][] = [
+  [51.47, -0.45, 0], [41.28, 28.75, 3.6], [25.25, 55.36, 7.4], [12.99, 80.17, 11.8], [1.36, 103.99, 16.0], [-12.41, 130.88, 20.6], [-33.95, 151.18, 25.1], [-37.01, 174.79, 28.4], [21.32, -157.92, 37.2], [33.94, -118.41, 43.0],
+];
+
+/** Particle flows: [from, to, papers] between institutions (sample values, real places). */
+export const PAPER_FLOWS: [from: string, to: string, value: number][] = [
+  ["University of Oxford", "MIT", 48], ["University of Oxford", "Tsinghua University", 36], ["University of Oxford", "ETH Zurich", 30], ["Stanford University", "University of Tokyo", 22],
+  ["Tsinghua University", "National University of Singapore", 18], ["University of São Paulo", "University of Oxford", 9], ["University of Sydney", "University of Tokyo", 12], ["MIT", "University of Toronto", 15], ["IISc Bangalore", "University of Cambridge", 11],
+];

@@ -12,7 +12,7 @@ import { SAMPLE_NETWORK } from "../data/sampleNetwork";
 import { CITIES, COUNTRY_PAPERS, INSTITUTIONS } from "../data/demoData";
 import { CHART_API, defaultState, type DemoState } from "./api";
 import { m2DemoLayers } from "./m2/demos";
-import type { ClusterBin } from "superlight-map";
+import type { ClusterBin, TrackLayer } from "superlight-map";
 
 export type Lang = "zh" | "en";
 
@@ -168,6 +168,40 @@ CUSTOM_DEMOS.cluster = (el, id, state, lang) => {
       if (bin?.members && bin.members.length > 1) handle.map?.getLeafletMap().fitBounds(bin.bounds, { padding: [40, 40], maxZoom: 9 });
     },
   });
+  return handle;
+};
+
+// Track: play / pause and a scrub bar over the map (the library side is the progress option).
+CUSTOM_DEMOS.track = (el, id, state, lang) => {
+  const handle = mountLayerDemo(el, id, state, lang);
+  const L = (zh: string, en: string) => (lang === "zh" ? zh : en);
+  const bar = document.createElement("div");
+  bar.className = "c-play";
+  bar.innerHTML = `<button type="button" class="s-btn" data-play aria-pressed="true">${L("暂停", "Pause")}</button><input type="range" min="0" max="1000" value="0" data-scrub aria-label="${L("播放位置", "Position")}"><span data-pos>${L("播放中", "Playing")}</span>`;
+  el.append(bar);
+  for (const ev of ["pointerdown", "mousedown", "wheel", "dblclick", "click"]) bar.addEventListener(ev, (e) => e.stopPropagation());
+  const layer = () => handle.map?.getLayer<TrackLayer>("track");
+  const btn = bar.querySelector<HTMLButtonElement>("[data-play]")!;
+  const scrub = bar.querySelector<HTMLInputElement>("[data-scrub]")!;
+  const pos = bar.querySelector<HTMLElement>("[data-pos]")!;
+  let playing = true;
+  const setPlaying = (on: boolean) => {
+    playing = on;
+    btn.textContent = on ? L("暂停", "Pause") : L("播放", "Play");
+    btn.setAttribute("aria-pressed", String(on));
+    layer()?.setOptions({ progress: on ? null : Number(scrub.value) / 1000 });
+    pos.textContent = on ? L("播放中", "Playing") : `${Math.round(Number(scrub.value) / 10)}%`;
+  };
+  btn.addEventListener("click", () => setPlaying(!playing));
+  scrub.addEventListener("input", () => {
+    playing = true;
+    setPlaying(false);
+  });
+  const update = handle.update;
+  handle.update = (s) => {
+    update(s);
+    if (!playing) layer()?.setOptions({ progress: Number(scrub.value) / 1000 });
+  };
   return handle;
 };
 
