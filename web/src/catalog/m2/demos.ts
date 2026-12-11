@@ -3,6 +3,7 @@ import { ItineraryLayer, MigrationLayer, OdFlowsLayer, ParticlesLayer, PathLayer
 import { COUNTRY_PAPERS, INSTITUTIONS } from "../../data/demoData";
 import { FLIGHT, PAPER_FLOWS, RESEARCHER_MOVES, ROUTES, TRIP, CITES_PER_PAPER, LIVE_EVENTS, OUTPUT_MIX, OUTPUT_PARTS, STORY_NOTES, samplePoints } from "../../data/m2Data";
 import type { DemoState } from "../apiKit";
+import { b4Layers, B4_THUMB_STATE } from "./demos4";
 
 type Lang = "zh" | "en";
 
@@ -113,7 +114,7 @@ export function m2DemoLayers(id: string, s: DemoState, lang: Lang): Layer[] {
     case "track":
       return [new TrackLayer({ id, data: FLIGHT.map(([lat, lng, t]) => ({ lat, lng, t })), duration: Number(s.duration ?? 8), tail: Number(s.tail ?? 0.25), progress: typeof s.progress === "number" ? s.progress : null, formatTime: (t) => `+${t.toFixed(1)} h`, title: L("科考航线", "Research flight") })];
   }
-  return [];
+  return b4Layers(id, s, lang) ?? [];
 }
 
 /** Quieter thumbnail state per type. */
@@ -126,4 +127,5 @@ export const M2_THUMB_STATE: Record<string, DemoState> = {
   track: { progress: 0.62 },
   "od-flows": { top: 8 },
   migration: { top: 8 },
+  ...B4_THUMB_STATE,
 };

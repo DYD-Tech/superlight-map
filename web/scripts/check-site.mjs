@@ -228,6 +228,91 @@ for (const [path, check] of [
   await ctx.close();
 }
 
+// 5b3. batch 4: timeline keyboard, animated change transition, small multiples, linked views
+{
+  const { ctx, page, errors } = await open("chart.html?type=timeline");
+  await page.waitForTimeout(500);
+  const label = () => page.textContent(".slm-timeline__label");
+  const edges = () => page.evaluate(() => window.superlightChart.map.getLayer("graph").stats().edges);
+  const all = await edges();
+  await page.focus(".slm-timeline__track");
+  await page.keyboard.press("Home");
+  await page.waitForTimeout(150);
+  const home = [await label(), await edges()];
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(150);
+  const step = [await label(), await edges()];
+  const aria = await page.getAttribute(".slm-timeline__track", "aria-valuetext");
+  ok("timeline: Home / → drive the graph's time range", home[0] === "2014" && home[1] < step[1] && step[1] < all && aria === step[0], `all ${all}; Home ${home.join(" ")}; →→ ${step.join(" ")}; aria ${aria}`);
+  await page.keyboard.press("End");
+  await page.click(".slm-timeline__play");
+  await page.waitForTimeout(1600);
+  const playing = await label();
+  ok("timeline: play advances from the start", playing !== "2014–2024", playing);
+  ok("timeline: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+{
+  const { ctx, page, errors } = await open("chart.html?type=animated-change");
+  await page.waitForTimeout(500);
+  const frames = () => page.evaluate(() => Number(document.querySelector("canvas.slm-layers").dataset.frames));
+  const f0 = await frames();
+  await page.selectOption('[data-key="year"]', "2016");
+  await page.waitForTimeout(900);
+  const f1 = await frames();
+  const title = await page.textContent(".slm-legend__title");
+  ok("animated change: year switch animates over several frames", f1 - f0 >= 8 && /2016/.test(title ?? ""), `frames ${f0} → ${f1}; legend "${title}"`);
+  ok("animated change: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+  const r = await open("chart.html?type=animated-change", { reduced: true });
+  await r.page.waitForTimeout(400);
+  const g0 = await r.page.evaluate(() => Number(document.querySelector("canvas.slm-layers").dataset.frames));
+  await r.page.selectOption('[data-key="year"]', "2018");
+  await r.page.waitForTimeout(900);
+  const g1 = await r.page.evaluate(() => Number(document.querySelector("canvas.slm-layers").dataset.frames));
+  ok("animated change: reduced motion switches instantly", g1 - g0 <= 4, `frames ${g0} → ${g1}`);
+  await r.ctx.close();
+}
+{
+  const { ctx, page, errors } = await open("chart.html?type=small-multiples");
+  await page.waitForTimeout(500);
+  const size = await page.$eval(".slm-multiples canvas", (c) => [c.clientWidth, c.clientHeight]);
+  ok("small multiples: one canvas, 2 × 2 at desktop width", size[0] > 600 && size[1] > size[0] * 0.5, size.join("×"));
+  const box = await page.$eval(".slm-multiples canvas", (c) => { const r = c.getBoundingClientRect(); return [r.left, r.top, r.width]; });
+  // Hover the US in the first cell: tooltip names the period.
+  const cell = (box[2] - 10) / 2;
+  await page.mouse.move(box[0] + cell * 0.22, box[1] + cell * 0.56 * 0.42);
+  await page.waitForTimeout(250);
+  const tip = await page.$eval(".slm-tooltip", (t) => (t.hidden ? "" : t.textContent));
+  ok("small multiples: hover shows the cell's value", /2009/.test(tip ?? ""), tip);
+  const m = await open("chart.html?type=small-multiples", { width: 390, height: 844 });
+  await m.page.waitForTimeout(400);
+  const cols = await m.page.$eval(".slm-multiples canvas", (c) => c.clientHeight / c.clientWidth);
+  ok("small multiples: one column on phones", cols > 1.6, cols.toFixed(2));
+  await m.ctx.close();
+  ok("small multiples: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+{
+  const { ctx, page, errors } = await open("chart.html?type=linked-views");
+  await page.waitForTimeout(500);
+  const frames = () => page.evaluate(() => Number(document.querySelector("canvas.slm-layers").dataset.frames));
+  const f0 = await frames();
+  await page.hover(".slm-bars [data-key]");
+  await page.waitForTimeout(250);
+  const f1 = await frames();
+  await page.click(".slm-bars [data-key]");
+  const sel = await page.textContent(".c-linked__sel");
+  await page.focus(".slm-timeline__track");
+  await page.keyboard.press("Home");
+  await page.waitForTimeout(200);
+  const top = await page.textContent(".slm-bars__value");
+  ok("linked views: bar hover lights the map; click pins; timeline re-ranks", f1 > f0 && /已选/.test(sel ?? "") && Boolean(top), `frames ${f0} → ${f1}; ${sel}; top ${top}`);
+  ok("linked views: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
 // 5c. performance: frame rate while panning, hover repaint cost (headless, software rendering)
 async function panFps(path) {
   const { ctx, page, errors } = await open(path);

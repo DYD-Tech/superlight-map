@@ -117,6 +117,13 @@ export function drawLegends(
   return { width, height };
 }
 
+/** Size of the panel `drawLegends` would draw for these specs (for laying out around it). */
+export function legendPanelSize(ctx: Canvas2D, specs: LegendSpec[]): { width: number; height: number } {
+  if (specs.length === 0) return { width: 0, height: 0 };
+  const blocks = specs.map((spec) => measure(ctx, spec, 16));
+  return { width: Math.max(...blocks.map((b) => b.width)) + 20, height: blocks.reduce((s, b) => s + b.height, 0) + 20 + (blocks.length - 1) * 8 };
+}
+
 function measure(ctx: Canvas2D, spec: LegendSpec, lineH: number): { width: number; height: number } {
   ctx.font = `600 11.5px ${LEGEND_FONT}`;
   let w = ctx.measureText(spec.title).width;

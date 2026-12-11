@@ -25,9 +25,21 @@ export { PathLayer, pathKm, type PathOptions, type PathDatum } from "./layers/pa
 export { ItineraryLayer, type ItineraryOptions, type ItineraryStop } from "./layers/itinerary";
 export { TrackLayer, type TrackOptions, type TrackPoint } from "./layers/track";
 export { resolvePlace, type Place } from "./layers/routeShared";
+export { GraphLayer, detectCommunities, type GraphOptions, type GraphNode, type GraphEdge } from "./layers/graph";
+export { TimeStripLayer, type TimeStripOptions } from "./layers/timeStrip";
+export { AnimatedChangeLayer, type AnimatedChangeOptions, type ChangeState, type ChangeDatum } from "./layers/animatedChange";
+// Time, small multiples and linked views
+export { Timeline, filterByTime, countByTime, type TimelineOptions } from "./core/timeline";
+export { TimelineControl, type TimelineControlOptions } from "./map/TimelineControl";
+export { renderSmallMultiples, smallMultiplesColumns, type SmallMultiplesOptions, type SmallMultiplesFacet, type SmallMultiplesCell, type SmallMultiplesResult } from "./still/smallMultiples";
+export { SmallMultiples, type SmallMultiplesMountOptions } from "./map/SmallMultiples";
+export { createLinkBus, type LinkBus, type LinkState, type LinkEvent } from "./core/linkBus";
+export { linkMap, type LinkMapOptions } from "./map/linkMap";
+export { MiniBars, type MiniBarsOptions } from "./map/MiniBars";
+export { paintMiniBars, type BarDatum, type MiniBarsPaintOptions } from "./still/miniBars";
 export type { SymbolShape } from "./layers/shared";
 // Shared components and tokens
-export { legendHtml, drawLegends, surfaceVars, type LegendSpec } from "./core/legend";
+export { legendHtml, drawLegends, legendPanelSize, surfaceVars, type LegendSpec } from "./core/legend";
 export { Tooltip, tooltipHtml } from "./core/tooltip";
 export { placeLabels, type LabelCandidate, type LabelStyle } from "./core/labelPlacement";
 export {

@@ -79,11 +79,19 @@ export class SuperlightMap {
   private hovered: HitResult | null = null;
   private readonly opts: SuperlightMapOptions;
   private readonly listeners = new Set<() => void>();
+  private readonly events: { hover: Set<(hit: HitResult | null) => void>; click: Set<(hit: HitResult) => void>; theme: Set<(theme: MapTheme) => void> } = {
+    hover: new Set(),
+    click: new Set(),
+    theme: new Set(),
+  };
   private readonly onMove = (e: L.LeafletMouseEvent) => this.hover(e.containerPoint);
   private readonly onOut = () => this.clearHover();
   private readonly onClickMap = (e: L.LeafletMouseEvent) => {
     const hit = this.hitTest(e.containerPoint);
-    if (hit) this.opts.onClick?.(hit);
+    if (hit) {
+      this.opts.onClick?.(hit);
+      for (const cb of this.events.click) cb(hit);
+    }
   };
   private readonly onView = () => this.listeners.forEach((cb) => cb());
 
@@ -133,6 +141,20 @@ export class SuperlightMap {
     };
     for (const layer of options.layers ?? []) this.addLayer(layer);
     this.renderLegend();
+  }
+
+  /**
+   * Listen to the map: "hover" (item or null), "click" (item), "theme" (after
+   * setTheme), "view" (pan / zoom / resize). Returns an unsubscribe function.
+   */
+  on(event: "hover", cb: (hit: HitResult | null) => void): () => void;
+  on(event: "click", cb: (hit: HitResult) => void): () => void;
+  on(event: "theme", cb: (theme: MapTheme) => void): () => void;
+  on(event: "view", cb: () => void): () => void;
+  on(event: "hover" | "click" | "theme" | "view", cb: (arg: never) => void): () => void {
+    const set = (event === "view" ? this.listeners : this.events[event]) as Set<unknown>;
+    set.add(cb);
+    return () => set.delete(cb);
   }
 
   getLeafletMap(): L.Map {
@@ -233,6 +255,7 @@ export class SuperlightMap {
     this.applyTheme();
     this.schedule();
     this.renderLegend();
+    for (const cb of this.events.theme) cb(this.theme);
   }
 
   getTheme(): MapTheme {
@@ -350,6 +373,7 @@ export class SuperlightMap {
     if (hit) this.highlight.set(hit.layerId, hit.key);
     this.container.classList.toggle("slm-map--hit", Boolean(hit));
     this.opts.onHover?.(hit);
+    for (const cb of this.events.hover) cb(hit);
     this.schedule();
   }
 
@@ -360,6 +384,7 @@ export class SuperlightMap {
     this.highlight.clear();
     this.container.classList.remove("slm-map--hit");
     this.opts.onHover?.(null);
+    for (const cb of this.events.hover) cb(null);
     this.schedule();
   }
 

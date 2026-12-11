@@ -502,8 +502,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "bundling",
@@ -602,8 +602,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "small-multiples",
@@ -622,8 +622,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["still"]
   },
   {
     "id": "animated-change",
@@ -642,8 +642,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "extrusion",
@@ -885,8 +885,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "legend",

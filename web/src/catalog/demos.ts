@@ -12,6 +12,7 @@ import { SAMPLE_NETWORK } from "../data/sampleNetwork";
 import { CITIES, COUNTRY_PAPERS, INSTITUTIONS } from "../data/demoData";
 import { CHART_API, defaultState, type DemoState } from "./api";
 import { m2DemoLayers } from "./m2/demos";
+import { registerB4 } from "./m2/mounts4";
 import type { ClusterBin, TrackLayer } from "superlight-map";
 
 export type Lang = "zh" | "en";
@@ -204,6 +205,8 @@ CUSTOM_DEMOS.track = (el, id, state, lang) => {
   };
   return handle;
 };
+
+registerB4(CUSTOM_DEMOS, mountLayerDemo);
 
 /** Mount the live demo of a chart type (custom when registered, else the standard layer demo). */
 export function mountDemo(el: HTMLElement, id: string, state: DemoState, lang: Lang): DemoHandle {
