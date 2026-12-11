@@ -63,6 +63,20 @@ The site (`chart.html?type=<id>`) has a complete, copyable example for every typ
 
 `renderStill(canvas, { width, height, theme?, layers, center?/zoom? or bounds?, legend?, lang?, pixelRatio? })` paints one frame (basemap, layers, legend, credit) onto any 2D canvas, with no DOM and no Leaflet: gallery thumbnails, PNG export and Node rendering (e.g. `@napi-rs/canvas`) all use it. The projection is pixel-identical to Leaflet's Web Mercator.
 
+## superlight-map/core (no browser)
+
+`superlight-map/core` is the browser-free part of the package: no DOM, no Leaflet, no bundled world data. It imports in plain Node (servers, build scripts, workers), so class breaks, colours and projected coordinates computed there match the maps drawn in the browser.
+
+```ts
+import { classBreaks, schemeColors, themeById, fitProjection, cutRing, geodesicKm } from "superlight-map/core";
+
+const breaks = classBreaks(values, 5, "quantile");
+const colors = schemeColors("aurora", 5, themeById("paper").kind === "light" ? "light" : "dark");
+const fit = fitProjection({ id: "equal-earth", centralMeridian: 150 }, 1200, 600);
+```
+
+Contents: colour schemes and OKLCH ramps (`SCHEMES`, `schemeColors`, `mixOklch`, `ramp` …), themes and basemap styles (`THEMES`, `themeById`, `DEFAULT_BASEMAP_STYLE`), flow palettes and line-style ids (`PALETTES`, `LINE_STYLES`), scales (`classBreaks`, `jenks`, `sqrtRadius` …), `formatValue`, Web Mercator and projection maths (`mercatorProjector`, `fitBounds`, `fitProjection`, `rawProject`), antimeridian cutting (`cutRing`, `cutLine`, `cutFeatures`, `relativeLng`), great-circle and arc helpers (`greatCircle`, `geodesicKm`, `fanBends`, `octilinearRoute`), `Timeline` / `filterByTime`, `createLinkBus`, and the shared types (`Layer`, `LayerContext`, `Projector` …). The main entry re-exports the same objects, so mixing both entries is safe. The package test suite imports this entry in a Node environment without jsdom and walks the built `dist/core.js` import graph to make sure it never reaches Leaflet, world-atlas or the DOM.
+
 ## MapView (compatible flow-map API)
 
 `MapView` is kept as a facade over `SuperlightMap` with a `FlowsLayer`; its API is unchanged:
