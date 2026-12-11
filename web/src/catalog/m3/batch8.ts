@@ -3,12 +3,8 @@ import { COUNTRY_PAPERS } from "../../data/demoData";
 import { EU_SITES } from "../../data/m3Data";
 import { b, langControl, themeControl, q, rows, HEADER, hostBlock, FOOTER, type ChartApi } from "../apiKit";
 import type { ExampleFn } from "../m2/batch1";
+import { INSET_REGIONS, insetRegion } from "./shared";
 
-export const INSET_REGIONS: Record<string, { center: [number, number]; zoom: number; zh: string; en: string }> = {
-  europe: { center: [50, 10], zoom: 3.3, zh: "欧洲", en: "Europe" },
-  "se-asia": { center: [12, 110], zoom: 3.2, zh: "东南亚（新加坡、香港）", en: "SE Asia (Singapore, Hong Kong)" },
-};
-export const insetRegion = (s: string | number | boolean | undefined) => INSET_REGIONS[String(s ?? "europe")] ?? INSET_REGIONS.europe;
 export const MINIMAP_VIEW = { center: [49, 9] as [number, number], zoom: 5 };
 
 const POSITIONS = [

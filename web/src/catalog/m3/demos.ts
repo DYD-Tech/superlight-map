@@ -1,6 +1,7 @@
 /** Demo layers and thumbnails of the M3 (P2) chart types (library imports live here). */
 import { renderStill, type Layer } from "superlight-map";
-import { defaultState, type DemoState } from "../api";
+import type { DemoState } from "../apiKit";
+import { defaultState } from "../meta";
 import { b6Layers, B6_THUMB_STATE } from "./demos6";
 import { b7Layers, B7_THUMB_STATE } from "./demos7";
 import { b8Layers, B8_THUMB_STATE } from "./demos8";

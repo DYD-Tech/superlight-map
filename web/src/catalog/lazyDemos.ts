@@ -3,8 +3,7 @@
  * (./runtime), and the hillshade elevation pack (superlight-map/data/elevation,
  * about 90 KB) another, fetched only for the hillshade demo and thumbnail.
  */
-import { API_M2 } from "./m2";
-import { API_M3 } from "./m3";
+import { docGroup } from "./meta";
 
 type Runtime = typeof import("./runtime");
 
@@ -14,7 +13,10 @@ let demReady = false;
 let demLoading: Promise<void> | null = null;
 
 /** M2 / M3 types: their demos live in the on-demand runtime. */
-export const isLazy = (id: string): boolean => id in API_M2 || id in API_M3;
+export const isLazy = (id: string): boolean => {
+  const g = docGroup(id);
+  return g !== undefined && g !== "p0";
+};
 export const demoRuntime = (): Runtime | null => runtime;
 
 /** True when the demo of `id` can be built synchronously. */

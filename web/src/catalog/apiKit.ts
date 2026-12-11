@@ -44,6 +44,9 @@ export interface ChartApi {
   view: { center: [number, number]; zoom: number };
 }
 
+/** Writes the complete example of a chart type from its full control state. */
+export type ExampleFn = (s: DemoState, api: ChartApi) => string;
+
 export const b = (zh: string, en: string): Bi => ({ zh, en });
 
 export const THEME_IDS = ["hologram", "nightfall", "paper"] as const;

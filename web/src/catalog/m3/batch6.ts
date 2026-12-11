@@ -3,18 +3,13 @@ import { SAMPLE_POINTS_SRC } from "../../data/m2Data";
 import { EU_SITES, ISO_HOURS, ISO_ORIGIN, PAPERS_BY_TYPE } from "../../data/m3Data";
 import { b, langControl, themeControl, q, rows, HEADER, hostBlock, FOOTER, SEQ_SCHEMES, CAT_SCHEMES, type ChartApi, type ControlDef } from "../apiKit";
 import type { ExampleFn } from "../m2/batch1";
+import { contourLevels } from "./shared";
 
 const SAMPLE_NOTE = b(
   "演示数据是示例：城市坐标真实，点是用固定种子在城市附近生成的合成数据，不是真实记录。",
   "Demo data is a sample: city coordinates are real, the points are synthetic (generated with a fixed seed around them), not real records.",
 );
 const pointsControl = (def: number, max = 6000): ControlDef => ({ key: "points", label: b("点数（示例）", "Points (sample)"), kind: "range", min: 400, max, step: 200, default: def });
-const CONTOUR_LEVELS: Record<string, number[]> = {
-  "6": [0.1, 0.25, 0.4, 0.55, 0.7, 0.85],
-  "4": [0.15, 0.35, 0.6, 0.85],
-  "8": [0.05, 0.15, 0.25, 0.35, 0.5, 0.65, 0.8, 0.92],
-};
-export const contourLevels = (s: string | number | boolean | undefined) => CONTOUR_LEVELS[String(s ?? "6")] ?? CONTOUR_LEVELS["6"];
 export const ISO_VIEW = { center: [36.5, 114] as [number, number], zoom: 4.25 };
 export const EU_VIEW = { center: [50, 10] as [number, number], zoom: 4 };
 

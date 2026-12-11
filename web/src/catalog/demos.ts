@@ -10,7 +10,8 @@ import {
 } from "superlight-map";
 import { SAMPLE_NETWORK } from "../data/sampleNetwork";
 import { CITIES, COUNTRY_PAPERS, INSTITUTIONS } from "../data/demoData";
-import { CHART_API, defaultState, type DemoState } from "./api";
+import type { DemoState } from "./apiKit";
+import { chartView, defaultState } from "./meta";
 import { demoRuntime, ensureLazy, isLazy, lazyReady } from "./lazyDemos";
 import type { ClusterBin, TrackLayer } from "superlight-map";
 
@@ -97,7 +98,7 @@ export function demoLayers(id: string, state: DemoState = defaultState(id), lang
   return demoRuntime()?.m2DemoLayers(id, s, lang) ?? [];
 }
 
-export const demoView = (id: string) => CHART_API[id]?.view ?? { center: [24, 10] as [number, number], zoom: 2 };
+export const demoView = chartView;
 
 /** A mounted live demo on a chart page. */
 export interface DemoHandle {

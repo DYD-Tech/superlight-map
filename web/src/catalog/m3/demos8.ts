@@ -3,7 +3,7 @@ import { ChoroplethLayer, InsetLayer, MinimapLayer, ProportionalLayer, type Corn
 import { COUNTRY_PAPERS } from "../../data/demoData";
 import { EU_SITES } from "../../data/m3Data";
 import type { DemoState } from "../apiKit";
-import { insetRegion } from "./batch8";
+import { insetRegion } from "./shared";
 
 type Lang = "zh" | "en";
 

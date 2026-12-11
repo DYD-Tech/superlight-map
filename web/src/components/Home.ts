@@ -1,5 +1,6 @@
 import { SCHEMES, renderStill, schemeColors } from "superlight-map";
-import { CHART_API, THEME_OPTIONS, defaultState, exampleCode } from "../catalog/api";
+import { THEME_OPTIONS } from "../catalog/apiKit";
+import { HOME_EXAMPLE, defaultState, hasChartApi } from "../catalog/meta";
 import { CHARTS, FAMILIES, GLYPH, type ChartEntry } from "../catalog/charts";
 import { demoLayers } from "../catalog/demos";
 import { card, paintThumb } from "./cards";
@@ -51,7 +52,7 @@ export function mountHome(root: HTMLElement, lang: Lang, base: string = import.m
   let f = readFilters(typeof location !== "undefined" ? location.search : "");
   const available = CHARTS.filter((c) => c.status === "available");
   const planned = CHARTS.length - available.length;
-  const example = exampleCode("choropleth", { ...defaultState("choropleth"), uiLang: lang });
+  const example = HOME_EXAMPLE[lang];
   const familyChips = [
     `<button type="button" class="h-chip" data-family="all">${L("全部", "All")} <b>${CHARTS.length}</b></button>`,
     ...FAMILIES.map((fam) => {
@@ -310,7 +311,7 @@ pnpm build:pkg   # packages/superlight-map/dist</code></pre>
   // ── hero: still frames of the available charts, cross-faded ──
   const heroCanvas = root.querySelector<HTMLCanvasElement>("canvas[data-hero]")!;
   const caption = root.querySelector<HTMLElement>("[data-hero-caption]")!;
-  const heroIds = ["choropleth", "flows", "proportional", "markers"].filter((id) => CHART_API[id]);
+  const heroIds = ["choropleth", "flows", "proportional", "markers"].filter(hasChartApi);
   let heroIndex = 0;
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const paintHero = () => {

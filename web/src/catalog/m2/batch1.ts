@@ -1,8 +1,9 @@
 /** M2 batch 1: cluster, pulse, heatmap, hexbin, grid, chart-marker. Pure data (no library imports). */
 import { LIVE_EVENTS, OUTPUT_MIX, OUTPUT_PARTS, SAMPLE_POINTS_SRC } from "../../data/m2Data";
-import { b, langControl, themeControl, WORLD, q, rows, HEADER, hostBlock, FOOTER, SEQ_SCHEMES, CAT_SCHEMES, type ChartApi, type ControlDef, type DemoState } from "../apiKit";
+import { b, langControl, themeControl, WORLD, q, rows, HEADER, hostBlock, FOOTER, SEQ_SCHEMES, CAT_SCHEMES, type ChartApi, type ControlDef } from "../apiKit";
 
-export type ExampleFn = (s: DemoState, api: ChartApi) => string;
+import type { ExampleFn } from "../apiKit";
+export type { ExampleFn };
 
 const SAMPLE_NOTE = b(
   "演示数据是示例：城市坐标真实，点是用固定种子在城市附近生成的合成数据，不是真实记录。",

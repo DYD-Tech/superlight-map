@@ -1,5 +1,5 @@
 import { renderStill, type Layer } from "superlight-map";
-import { defaultState } from "../catalog/api";
+import { defaultState } from "../catalog/meta";
 import { FAMILIES, GLYPH, type ChartEntry } from "../catalog/charts";
 import { demoLayers } from "../catalog/demos";
 import { demoRuntime, ensureLazy, lazyReady } from "../catalog/lazyDemos";

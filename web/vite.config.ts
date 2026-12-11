@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { CHART_API, DOC_GROUP_OF, defaultState, exampleCode } from "./src/catalog/api";
 import { buildCatalog, buildLlmsTxt } from "./src/catalog/build";
 
 // "superlight-map-source" makes the site (and its tests) compile the workspace package
@@ -33,11 +34,31 @@ function catalogFiles(): Plugin {
   };
 }
 
+/**
+ * virtual:slm-chart-meta: the per-type summary pages need without the API
+ * notes (control defaults, demo view, doc group) plus the homepage example.
+ * Computed here from CHART_API so it cannot drift from the docs.
+ */
+function chartMeta(): Plugin {
+  const ID = "virtual:slm-chart-meta";
+  const RESOLVED = "\0" + ID;
+  return {
+    name: "superlight-chart-meta",
+    resolveId: (id) => (id === ID ? RESOLVED : undefined),
+    load(id) {
+      if (id !== RESOLVED) return undefined;
+      const meta = Object.fromEntries(Object.entries(CHART_API).map(([key, api]) => [key, { defaults: defaultState(key), view: api.view, doc: DOC_GROUP_OF[key] }]));
+      const home = { zh: exampleCode("choropleth", { uiLang: "zh" }), en: exampleCode("choropleth", { uiLang: "en" }) };
+      return `export const CHART_META = ${JSON.stringify(meta)};\nexport const HOME_EXAMPLE = ${JSON.stringify(home)};\n`;
+    },
+  };
+}
+
 export default defineConfig({
   // GitHub Pages serves the site under /superlight-map/; the deploy workflow sets
   // VITE_BASE=/superlight-map/. Local dev, preview and root-hosted sites use "/".
   base,
-  plugins: [catalogFiles()],
+  plugins: [catalogFiles(), chartMeta()],
   // Static pages, so GitHub Pages needs no SPA fallback:
   // index.html = homepage and gallery, chart.html?type=<id> = one page per chart type,
   // map.html = flow workbench (?theme=&line=&palette=, links from before M1 keep working).
@@ -57,6 +78,13 @@ export default defineConfig({
           if (/[\\/]node_modules[\\/](\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?leaflet[\\/]/.test(id)) return "leaflet";
           if (/[\\/]node_modules[\\/].*(world-atlas|topojson-client)[\\/]/.test(id)) return "atlas";
           return undefined;
+        },
+        // Chart detail docs are dynamic imports (src/catalog/docs.ts), so each doc group is its own
+        // chunk already; name them docs-p0 … docs-b9. (Not manualChunks: that would also pull their
+        // shared data modules into the docs chunk and make every page import it.)
+        chunkFileNames(info) {
+          const doc = /[\\/]src[\\/]catalog[\\/](?:(p0)|m[23][\\/]batch(\d))\.ts$/.exec(info.facadeModuleId ?? "");
+          return doc ? `assets/docs-${doc[1] ?? `b${doc[2]}`}-[hash].js` : "assets/[name]-[hash].js";
         },
       },
     },

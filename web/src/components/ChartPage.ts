@@ -1,5 +1,7 @@
 import type { SuperlightMap } from "superlight-map";
-import { CHART_API, defaultState, exampleCode, type ControlDef, type DemoState } from "../catalog/api";
+import type { ChartApi, ControlDef, DemoState } from "../catalog/apiKit";
+import { loadChartDocs, type ChartDocs } from "../catalog/docs";
+import { defaultState } from "../catalog/meta";
 import { CHARTS, FAMILIES, chartById, type ChartEntry } from "../catalog/charts";
 import { demoReady, mountDemo, prepareDemo, type DemoHandle } from "../catalog/demos";
 import { DESIGNS, designHref } from "../data/designs";
@@ -12,14 +14,16 @@ export interface ChartPage {
   state(): DemoState;
   setState(s: Partial<DemoState>): void;
   destroy(): void;
+  /** Resolves when the page is complete (its detail docs loaded and rendered). */
+  ready: Promise<void>;
 }
 
 const DIFF: Record<string, [string, string]> = { low: ["低", "Low"], medium: ["中", "Medium"], high: ["高", "High"] };
 
-function readState(id: string, search: string): DemoState {
+function readState(id: string, api: ChartApi, search: string): DemoState {
   const s = defaultState(id);
   const p = new URLSearchParams(search);
-  for (const c of CHART_API[id]?.controls ?? []) {
+  for (const c of api.controls) {
     const v = p.get(c.key);
     if (v === null) continue;
     if (c.kind === "toggle") s[c.key] = v === "1" || v === "true";
@@ -62,15 +66,51 @@ function siblings(entry: ChartEntry, base: string, lang: Lang): string {
  */
 export function mountChartPage(root: HTMLElement, lang: Lang, base: string = import.meta.env.BASE_URL, search = typeof location !== "undefined" ? location.search : ""): ChartPage {
   const L = (zh: string, en: string) => tr(lang, zh, en);
-  const id = new URLSearchParams(search).get("type");
-  const entry = chartById(id) ?? chartById("choropleth")!;
+  const entry = chartById(new URLSearchParams(search).get("type")) ?? chartById("choropleth")!;
+  const name = lang === "zh" ? entry.name.zh : entry.name.en;
+  document.title = `${name} · Superlight Map`;
+  let cancelled = false;
+  const page: ChartPage = {
+    entry,
+    map: null,
+    state: () => ({}),
+    setState: () => undefined,
+    destroy: () => {
+      cancelled = true;
+    },
+    ready: Promise.resolve(),
+  };
+  // The detail docs (API notes, example template) are a per-group chunk: show the title while they load.
+  root.innerHTML = `
+    ${headerHtml(base, lang, "chart")}
+    <main class="c-main">
+      <header class="c-head"><h1>${esc(name)} <span>${esc(lang === "zh" ? entry.name.en : entry.name.zh)}</span></h1><p>${esc(lang === "zh" ? entry.summary.zh : entry.summary.en)}</p></header>
+      <p class="c-note" role="status" data-loading>${L("正在加载说明和示例……", "Loading notes and example…")}</p>
+    </main>
+    ${footerHtml(lang)}`;
+  const docs = entry.status === "available" ? loadChartDocs(entry.id) : Promise.resolve(null);
+  page.ready = docs.then(
+    (d) => {
+      if (!cancelled) renderChartPage(root, lang, base, search, entry, d, page);
+    },
+    (err: unknown) => {
+      if (cancelled) return;
+      const msg = root.querySelector<HTMLElement>("[data-loading]");
+      if (msg) msg.textContent = L(`说明加载失败（${String(err)}），请检查网络后刷新页面。`, `Could not load the notes (${String(err)}). Check the connection and reload.`);
+      throw err;
+    },
+  );
+  return page;
+}
+
+function renderChartPage(root: HTMLElement, lang: Lang, base: string, search: string, entry: ChartEntry, docs: ChartDocs | null, page: ChartPage): void {
+  const L = (zh: string, en: string) => tr(lang, zh, en);
   const fam = FAMILIES.find((f) => f.id === entry.family)!;
-  const api = CHART_API[entry.id];
+  const api = docs?.api;
   const available = entry.status === "available" && Boolean(api);
-  let state = available ? readState(entry.id, search) : {};
+  let state = available ? readState(entry.id, api!, search) : {};
   const name = lang === "zh" ? entry.name.zh : entry.name.en;
   const altName = lang === "zh" ? entry.name.en : entry.name.zh;
-  document.title = `${name} · Superlight Map`;
   const famSiblings = CHARTS.filter((c) => c.family === entry.family && c.id !== entry.id);
 
   const specTable = `
@@ -127,7 +167,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
         </div>
         <div role="tabpanel" id="panel-code" aria-labelledby="tab-code">
           <p class="c-note">${L("完整、可单独运行的示例：所有选项写明，数据内联，随上面的参数实时更新。适合直接交给 AI 修改。", "A complete, standalone example: every option spelled out, inline data, updated live from the controls. Ready to hand to an AI.")}</p>
-          <div class="c-code"><pre><code id="code">${esc(exampleCode(entry.id, { ...state, uiLang: lang }))}</code></pre><button type="button" class="s-copy" data-copy-target="code">${L("复制", "Copy")}</button></div>
+          <div class="c-code"><pre><code id="code">${esc(docs!.example({ ...state, uiLang: lang }))}</code></pre><button type="button" class="s-copy" data-copy-target="code">${L("复制", "Copy")}</button></div>
         </div>
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data" hidden>
           <table class="c-table"><thead><tr><th>${L("字段", "Field")}</th><th>${L("类型", "Type")}</th><th>${L("必填", "Required")}</th><th>${L("说明", "Description")}</th></tr></thead><tbody>
@@ -171,13 +211,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
   `;
 
   bindCopy(root, lang);
-  const page: ChartPage = {
-    entry,
-    map: null,
-    state: () => state,
-    setState: () => undefined,
-    destroy: () => undefined,
-  };
+  page.state = () => state;
   bindLangToggle(root, lang, (next) => {
     page.destroy();
     Object.assign(page, mountChartPage(root, next, base, location.search));
@@ -204,7 +238,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
     });
   });
 
-  if (!available) return page;
+  if (!available) return;
 
   // ── live demo ───────────────────────────────────────────
   const el = root.querySelector<HTMLElement>("[data-map]")!;
@@ -242,7 +276,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
     history.replaceState(null, "", url);
   };
   const apply = () => {
-    codeEl.textContent = exampleCode(entry.id, { ...state, uiLang: state.uiLang ?? lang });
+    codeEl.textContent = docs!.example({ ...state, uiLang: state.uiLang ?? lang });
     rebuild();
     syncUrl();
   };
@@ -282,5 +316,4 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
     demo = null;
     map = null;
   };
-  return page;
 }

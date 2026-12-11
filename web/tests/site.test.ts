@@ -5,6 +5,9 @@ import { CHART_API, LINE_STYLE_OPTIONS, PALETTE_OPTIONS, THEME_OPTIONS, SEQ_SCHE
 import { buildCatalog, buildLlmsTxt } from "../src/catalog/build";
 import { CHARTS, FAMILIES } from "../src/catalog/charts";
 import { demoLayers, demoReady, prepareDemo } from "../src/catalog/demos";
+import { DOC_GROUPS, DOC_GROUP_OF } from "../src/catalog/api";
+import { DOC_LOADERS, loadChartDocs } from "../src/catalog/docs";
+import { CHART_META, HOME_EXAMPLE, chartView, defaultState as metaDefaults } from "../src/catalog/meta";
 import { mountChartPage } from "../src/components/ChartPage";
 import { matches, mountHome, readFilters } from "../src/components/Home";
 import { withLang } from "../src/i18n";
@@ -45,6 +48,29 @@ describe("chart registry", () => {
       const layers = demoLayers(c.id);
       expect(layers.length, c.id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("split chart docs (gallery meta + on-demand doc groups)", () => {
+  it("keeps the build-time meta in sync with CHART_API", () => {
+    expect(Object.keys(CHART_META).sort()).toEqual(Object.keys(CHART_API).sort());
+    for (const id of Object.keys(CHART_API)) {
+      expect(metaDefaults(id), id).toEqual(defaultState(id));
+      expect(chartView(id), id).toEqual(CHART_API[id].view);
+      expect(CHART_META[id].doc, id).toBe(DOC_GROUP_OF[id]);
+    }
+    expect(HOME_EXAMPLE.zh).toBe(exampleCode("choropleth", { uiLang: "zh" }));
+    expect(HOME_EXAMPLE.en).toBe(exampleCode("choropleth", { uiLang: "en" }));
+  });
+
+  it("has one loader per doc group, and each loads the same notes and examples", async () => {
+    expect(Object.keys(DOC_LOADERS).sort()).toEqual(Object.keys(DOC_GROUPS).sort());
+    for (const id of Object.keys(CHART_API)) {
+      const docs = await loadChartDocs(id);
+      expect(docs?.api, id).toBe(CHART_API[id]);
+      expect(docs!.example({}), id).toBe(exampleCode(id));
+    }
+    expect(await loadChartDocs("nope")).toBeNull();
   });
 });
 
@@ -170,8 +196,10 @@ describe("chart pages", () => {
     return mountChartPage(root, lang, "/superlight-map/", search);
   };
 
-  it("shows a live demo, controls, complete code, data and options for an available type", () => {
+  it("shows a live demo, controls, complete code, data and options for an available type", async () => {
     const page = mount("?type=choropleth&scheme=violet&classes=4");
+    expect(root.querySelector("[data-loading]")).not.toBeNull(); // docs load on demand
+    await page.ready;
     expect(root.querySelector("h1")?.textContent).toContain("分级统计图");
     expect(page.map).not.toBeNull();
     expect(page.state().scheme).toBe("violet");
@@ -188,20 +216,22 @@ describe("chart pages", () => {
     page.destroy();
   });
 
-  it("lists the 12 flow designs that open the flow workbench", () => {
+  it("lists the 12 flow designs that open the flow workbench", async () => {
     const page = mount("?type=flows");
+    await page.ready;
     const links = [...root.querySelectorAll<HTMLAnchorElement>(".c-design-list a")];
     expect(links).toHaveLength(12);
     expect(links[0].getAttribute("href")).toMatch(/^\/superlight-map\/map\.html\?theme=/);
     page.destroy();
   });
 
-  it("shows only the spec for a planned type, with no demo", () => {
+  it("shows only the spec for a planned type, with no demo", async () => {
     // Every type may be available by now: register a temporary planned entry to keep this path tested.
     const fake = { ...CHARTS.find((c) => c.id === "contour")!, id: "test-planned", status: "planned" as const, engines: [], design: "规格页：marching squares" };
     CHARTS.push(fake);
     try {
       const page = mount("?type=test-planned");
+      await page.ready;
       expect(page.map).toBeNull();
       expect(root.querySelector("[data-map]")).toBeNull();
       expect(root.querySelector(".c-planned__badge")?.textContent).toContain("规划中");
@@ -211,8 +241,9 @@ describe("chart pages", () => {
     }
   });
 
-  it("falls back to the choropleth for unknown ids and speaks English", () => {
+  it("falls back to the choropleth for unknown ids and speaks English", async () => {
     const page = mount("?type=nope", "en");
+    await page.ready;
     expect(page.entry.id).toBe("choropleth");
     expect(root.querySelector("h1")?.textContent).toContain("Choropleth");
     expect(root.querySelector(".slm-legend")?.textContent).toContain("No data");

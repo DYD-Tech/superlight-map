@@ -196,6 +196,21 @@ for (const [path, check] of [
   ok("llms.txt 200", r2.status() === 200 && txt.includes("# Superlight Map"), `${txt.length} chars, ${r2.headers()["content-type"]}`);
   await ctx.close();
 }
+// 5a. chart docs split: the gallery loads no detail docs; a chart page loads only its own doc group
+{
+  const docChunks = (rs) => rs.map(([, u]) => /\/assets\/(docs-[a-z0-9]+)-/.exec(u)?.[1]).filter(Boolean);
+  const h = await open("");
+  await h.page.waitForTimeout(600);
+  ok("docs split: homepage loads no docs chunk", docChunks(h.responses).length === 0, docChunks(h.responses).join(","));
+  await h.ctx.close();
+  for (const [path, want] of [["chart.html?type=choropleth", "docs-p0"], ["chart.html?type=hillshade", "docs-b9"], ["chart.html?type=cluster", "docs-b1"]]) {
+    const c = await open(path);
+    await c.page.waitForSelector("#code");
+    const got = [...new Set(docChunks(c.responses))];
+    ok(`docs split: ${path} loads only ${want}`, got.length === 1 && got[0] === want && (await c.page.textContent("#code")).includes("superlight-map"), got.join(","));
+    await c.ctx.close();
+  }
+}
 // 5b. every available chart page renders its live demo without errors
 {
   const ctx0 = await browser.newContext();

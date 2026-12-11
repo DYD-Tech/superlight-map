@@ -3,7 +3,7 @@ import { ContourLayer, DotDensityLayer, IsochroneLayer, VoronoiLayer, type Layer
 import { samplePoints } from "../../data/m2Data";
 import { EU_SITES, ISO_ORIGIN, PAPERS_BY_TYPE, PAPER_TYPES, isochronePolygons } from "../../data/m3Data";
 import type { DemoState } from "../apiKit";
-import { contourLevels } from "./batch6";
+import { contourLevels } from "./shared";
 
 type Lang = "zh" | "en";
 
