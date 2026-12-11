@@ -785,8 +785,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P2",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "projections",
@@ -951,8 +951,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "low",
     "priority": "P2",
     "milestone": "M4",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   }
 ];
 

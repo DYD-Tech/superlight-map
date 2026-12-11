@@ -35,6 +35,8 @@ export { VoronoiLayer, voronoiCells, type VoronoiOptions, type VoronoiDatum, typ
 export { IsochroneLayer, type IsochroneOptions, type IsochroneDatum } from "./layers/isochrone";
 export { SankeyLayer, type SankeyOptions, type SankeyDatum } from "./layers/sankey";
 export { BundlingLayer, bundleEdges, type BundlingOptions, type BundleEdge } from "./layers/bundling";
+export { InsetLayer, unprojectMercator, type InsetOptions, type CornerPosition } from "./layers/inset";
+export { MinimapLayer, type MinimapOptions, type MinimapHost } from "./layers/minimap";
 // Time, small multiples and linked views
 export { Timeline, filterByTime, countByTime, type TimelineOptions } from "./core/timeline";
 export { TimelineControl, type TimelineControlOptions } from "./map/TimelineControl";

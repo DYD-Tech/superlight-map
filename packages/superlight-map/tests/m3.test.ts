@@ -1,6 +1,6 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
-import { BundlingLayer, ContourLayer, DotDensityLayer, IsochroneLayer, SankeyLayer, VoronoiLayer, bundleEdges, dotsInCountry, kernelDensity, marchingSquares, mercatorProjector, renderStill, resolveCountry, voronoiCells, type Layer } from "../src/index";
+import { BundlingLayer, ChoroplethLayer, ContourLayer, InsetLayer, MinimapLayer, unprojectMercator, DotDensityLayer, IsochroneLayer, SankeyLayer, VoronoiLayer, bundleEdges, dotsInCountry, kernelDensity, marchingSquares, mercatorProjector, renderStill, resolveCountry, voronoiCells, type Layer } from "../src/index";
 
 const W = 720;
 const H = 400;
@@ -183,5 +183,58 @@ describe("bundling", () => {
     const p = path[Math.floor(path.length / 2)];
     const hit = layer.hitTest(project(p[0], p[1]));
     expect(hit?.subtitle).toMatch(/虚线/);
+  });
+});
+
+describe("inset", () => {
+  it("unprojects mercator exactly", () => {
+    const p = mercatorProjector([50, 10], 4, 300, 200);
+    const [lat, lng] = unprojectMercator([50, 10], 4, 300, 200, p(47.3, 3.1).x, p(47.3, 3.1).y);
+    expect(lat).toBeCloseTo(47.3, 6);
+    expect(lng).toBeCloseTo(3.1, 6);
+  });
+  it("draws child layers in its frame and routes hits to them", () => {
+    const data = [{ code: "DE", value: 10 }, { code: "FR", value: 20 }, { code: "US", value: 5 }];
+    const inset = new InsetLayer({ layers: [new ChoroplethLayer({ data })], center: [50, 10], zoom: 3.5, width: 240, height: 160, title: "欧洲" });
+    const { px } = still([new ChoroplethLayer({ data }), inset], "paper");
+    const f = inset.frame(W, H);
+    expect(f).toEqual({ x: W - 240 - 12, y: 12, w: 240, h: 160 });
+    const de = mercatorProjector([50, 10], 3.5, 240, 160)(51, 10.4);
+    const hit = inset.hitTest({ x: f.x + de.x, y: f.y + de.y });
+    expect(hit?.title).toBe("德国");
+    expect(hit?.layerId).toBe(inset.id);
+    // Inside the frame over the sea: the frame itself, so layers below are not hit through it.
+    expect(inset.hitTest({ x: f.x + 3, y: f.y + f.h - 3 })?.key).toBe("frame");
+    expect(inset.hitTest({ x: 10, y: H - 10 })).toBeNull();
+    // Pixel inside the inset over Germany is filled (not sea).
+    expect(px(f.x + de.x, f.y + de.y)[3]).toBe(255);
+    expect(inset.legend({ kind: "dark" } as never, "zh")).toBeNull();
+  });
+});
+
+describe("minimap", () => {
+  it("reads the main view extent from a mercator projector", () => {
+    const p = mercatorProjector([50, 10], 5, 800, 500);
+    const [[s, w], [n, e]] = MinimapLayer.viewExtent(p, 800, 500);
+    expect(unprojectMercator([50, 10], 5, 800, 500, 0, 0)[0]).toBeCloseTo(n, 6);
+    expect(w).toBeCloseTo(unprojectMercator([50, 10], 5, 800, 500, 0, 0)[1], 6);
+    expect(s).toBeCloseTo(unprojectMercator([50, 10], 5, 800, 500, 800, 500)[0], 6);
+    expect(e).toBeCloseTo(unprojectMercator([50, 10], 5, 800, 500, 800, 500)[1], 6);
+  });
+  it("is collapsed by default, toggles and jumps via attach", () => {
+    const mm = new MinimapLayer();
+    still([mm]);
+    const btn = mm.hitTest({ x: W - 20, y: H - 30 });
+    expect(btn?.key).toBe("toggle");
+    let cb: ((h: never) => void) | null = null;
+    let panned: [number, number] | null = null;
+    mm.attach({ on: (_e, f) => ((cb = f as never), () => {}), getLeafletMap: () => ({ panTo: (ll: [number, number]) => (panned = ll) }) });
+    cb!(btn as never);
+    expect(mm.isCollapsed()).toBe(false);
+    still([mm], "hologram", [50, 10], 5);
+    const jump = mm.hitTest({ x: W - 12 - 100, y: H - 40 });
+    expect(jump?.key).toBe("jump");
+    cb!(jump as never);
+    expect(panned).not.toBeNull();
   });
 });
