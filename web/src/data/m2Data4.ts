@@ -109,3 +109,38 @@ export function papersPerYear(insts: [string, number, number, number, string][],
   }
   return out;
 }
+
+/** Scrollytelling steps (an illustrative narrative over the sample data). */
+export const STORY_STEPS: { title: [string, string]; text: [string, string]; view: { center: [number, number]; zoom: number }; show: "points" | "flows" | "choropleth" | "all"; highlight?: string }[] = [
+  {
+    title: ["一张合作网络", "One collaboration network"],
+    text: ["这是 20 所机构的示例论文数（数据是虚构的）。往下滚动，地图会跟着故事移动。", "Sample paper counts of 20 institutions (invented data). Scroll down and the map follows the story."],
+    view: { center: [24, 10], zoom: 2 },
+    show: "points",
+  },
+  {
+    title: ["从牛津开始", "It starts in Oxford"],
+    text: ["牛津、剑桥和苏黎世挨得很近，是这张网络最密的一角。", "Oxford, Cambridge and Zurich sit close together: the densest corner of the network."],
+    view: { center: [50, 4], zoom: 4.5 },
+    show: "points",
+    highlight: "University of Oxford",
+  },
+  {
+    title: ["人往哪里走", "Where people move"],
+    text: ["研究人员在国家之间流动，最粗的几条线跨过大西洋。", "Researchers move between countries; the thickest lines cross the Atlantic."],
+    view: { center: [42, -35], zoom: 2.75 },
+    show: "flows",
+  },
+  {
+    title: ["东亚的分量", "The weight of East Asia"],
+    text: ["按国家看合作论文数，中国、日本、韩国都在高的几档。", "By country, China, Japan and Korea all sit in the upper classes."],
+    view: { center: [32, 118], zoom: 3.25 },
+    show: "choropleth",
+  },
+  {
+    title: ["合在一起", "All together"],
+    text: ["国家着色加机构圆点：同一套设计语言，一步一步讲完。", "Country fill plus institution circles: one design language, told step by step."],
+    view: { center: [24, 10], zoom: 2 },
+    show: "all",
+  },
+];

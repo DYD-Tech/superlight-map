@@ -702,8 +702,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "high",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["projected", "still"]
   },
   {
     "id": "labels",
@@ -765,8 +765,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "inset",
@@ -805,8 +805,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "high",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["projected", "still"]
   },
   {
     "id": "voronoi",

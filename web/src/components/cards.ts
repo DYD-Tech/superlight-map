@@ -4,6 +4,7 @@ import { FAMILIES, GLYPH, type ChartEntry } from "../catalog/charts";
 import { demoLayers } from "../catalog/demos";
 import { M2_THUMB_STATE } from "../catalog/m2/demos";
 import { B4_THUMBS } from "../catalog/m2/demos4";
+import { B5_THUMBS } from "../catalog/m2/demos5";
 import { esc, tr, withLang, type Lang } from "../i18n";
 
 /** Thumbnail state: like the demo defaults, but quieter (fewer labels). */
@@ -21,7 +22,7 @@ function thumbLayers(id: string, lang: Lang): Layer[] {
 
 /** Paint a gallery thumbnail with the still engine; returns paint ms. */
 export function paintThumb(canvas: HTMLCanvasElement, id: string, width: number, height: number, theme: string, lang: Lang): { ms: number } {
-  const custom = B4_THUMBS[id];
+  const custom = B4_THUMBS[id] ?? B5_THUMBS[id];
   if (custom) return custom(canvas, width, height, theme, lang);
   return renderStill(canvas, { width, height, theme, layers: thumbLayers(id, lang), lang, legend: id === "legend" });
 }

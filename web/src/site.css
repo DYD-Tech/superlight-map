@@ -290,3 +290,4 @@ code { font-family: var(--mono); font-size: 0.88em; color: #cfeaff; }
   .c-map.c-map--linked { grid-template-columns: 1fr; grid-template-rows: 380px auto; height: auto; }
   .c-linked__side { border-left: 0; border-top: 1px solid var(--line); }
 }
+.c-map.c-map--story { overflow-y: auto; overscroll-behavior: contain; position: relative; }

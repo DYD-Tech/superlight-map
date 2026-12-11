@@ -313,6 +313,85 @@ for (const [path, check] of [
   await ctx.close();
 }
 
+// 5b4. batch 5: projections, globe, scrollytelling
+{
+  const { ctx, page, errors } = await open("chart.html?type=projections");
+  await page.waitForTimeout(500);
+  const frames = () => page.evaluate(() => Number(document.querySelector("canvas.slm-layers").dataset.frames));
+  const hitChina = () => page.evaluate(() => {
+    const pm = document.querySelector("[data-map]").slmHost; const fit = pm.getFit();
+    const p = fit.project(35, 104); const h = pm.hitTest(p); return h ? h.title : null;
+  });
+  const t0 = await hitChina();
+  const f0 = await frames();
+  const results5 = [];
+  for (const id of ["robinson", "orthographic", "mercator", "equal-earth"]) {
+    await page.selectOption('[data-key="projection"]', id);
+    await page.waitForTimeout(250);
+    results5.push(`${id}:${await page.evaluate(() => document.querySelector("[data-map]").slmHost.getProjection().id)}`);
+  }
+  const f1 = await frames();
+  ok("projections: 4 projections switch and repaint; hitTest finds 中国 in Equal Earth", f1 - f0 >= 4 && t0 === "中国" && results5.every((r) => r.split(":")[0] === r.split(":")[1]), `frames ${f0} → ${f1}; ${t0}; ${results5.join(" ")}`);
+  if (t0) {
+    const box = await page.$eval("[data-map]", (el) => { const r = el.getBoundingClientRect(); return [r.x, r.y]; });
+    const p = await page.evaluate(() => document.querySelector("[data-map]").slmHost.getFit().project(35, 104));
+    await page.mouse.move(box[0] + p.x, box[1] + p.y);
+    await page.waitForTimeout(250);
+    const tip = await page.$eval("[data-map] .slm-tooltip", (t) => (t.hidden ? "" : t.textContent)).catch(() => "");
+    ok("projections: tooltip on hover", /中国/.test(tip), tip);
+  }
+  await page.screenshot({ path: `${SHOTS}/b5-projections.png` });
+  const dl = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+  await page.click("[data-export]");
+  const d = await dl;
+  ok("projections: PNG export downloads", Boolean(d));
+  ok("projections: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+{
+  const { ctx, page, errors } = await open("chart.html?type=globe");
+  await page.waitForTimeout(400);
+  const rot = () => page.evaluate(() => document.querySelector("[data-map]").slmHost.getProjection().rotate[0]);
+  const r0 = await rot();
+  await page.waitForTimeout(800);
+  const r1 = await rot();
+  await page.focus("canvas.slm-layers").catch(() => {});
+  await page.evaluate(() => document.querySelector("[data-map]").slmHost.setAutoRotate(0));
+  const r2 = await rot();
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(100);
+  const r3 = await rot();
+  ok("globe: auto-rotates; arrow keys rotate", Math.abs(r1 - r0) > 1 && Math.abs(r3 - r2) > 1, `${r0.toFixed(1)} → ${r1.toFixed(1)}; key ${r2.toFixed(1)} → ${r3.toFixed(1)}`);
+  await page.screenshot({ path: `${SHOTS}/b5-globe.png` });
+  ok("globe: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+  const r = await open("chart.html?type=globe", { reduced: true });
+  await r.page.waitForTimeout(300);
+  const a = await r.page.evaluate(() => document.querySelector("[data-map]").slmHost.getProjection().rotate[0]);
+  await r.page.waitForTimeout(700);
+  const b2 = await r.page.evaluate(() => document.querySelector("[data-map]").slmHost.getProjection().rotate[0]);
+  ok("globe: reduced motion, no auto-rotation", a === b2, `${a} → ${b2}`);
+  await r.ctx.close();
+}
+{
+  const { ctx, page, errors } = await open("chart.html?type=scrollytelling");
+  await page.waitForTimeout(500);
+  const state = () => page.evaluate(() => { const s = document.querySelector("[data-map]").slmHost.story; const c = s.map.getLeafletMap().getCenter(); return { step: s.step, lng: c.lng, cards: document.querySelectorAll(".slm-story__card").length }; });
+  const s0 = await state();
+  await page.$eval("[data-map]", (el) => { const c = el.querySelectorAll(".slm-story__step")[2]; el.scrollTop = c.offsetTop - el.clientHeight * 0.3; });
+  await page.waitForTimeout(1800);
+  const s1 = await state();
+  ok("scrollytelling: scrolling inside the demo changes step and flies the map", s0.step === 0 && s1.step === 2 && s1.lng < -15 && s0.cards === 5, JSON.stringify([s0, s1]));
+  await page.screenshot({ path: `${SHOTS}/b5-scrollytelling.png` });
+  await page.focus(".slm-story__card.is-active");
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(1500);
+  const s2 = await state();
+  ok("scrollytelling: ↓ on a card moves to the next step", s2.step === 3, JSON.stringify(s2));
+  ok("scrollytelling: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
 // 5c. performance: frame rate while panning, hover repaint cost (headless, software rendering)
 async function panFps(path) {
   const { ctx, page, errors } = await open(path);

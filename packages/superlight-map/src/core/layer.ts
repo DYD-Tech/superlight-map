@@ -22,6 +22,8 @@ export interface LayerContext {
   highlight: string | null;
   /** Label boxes already taken this frame (layers append theirs), for collision avoidance across layers. */
   reserved: Box[];
+  /** On the projected engine: the projection, for layers that need more than `project` (e.g. lifted globe arcs). */
+  projection?: { id: string; rotate: [number, number]; scale: number; cx: number; cy: number };
 }
 
 export interface Box {

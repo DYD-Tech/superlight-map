@@ -6,7 +6,7 @@ s = open(p).read()
 for arg in sys.argv[1:]:
     cid, _, eng = arg.partition(":")
     engines = eng.split(",") if eng else ["leaflet", "still"]
-    m = re.search(r'\{\s*"id": "%s",.*?"status": "planned",\s*"engines": \[\]' % re.escape(cid), s, re.S)
+    m = re.search(r'\{\s*"id": "%s",(?:(?!"id": ).)*?"status": "planned",\s*"engines": \[\]' % re.escape(cid), s, re.S)
     if not m:
         sys.exit(f"not found or not planned: {cid}")
     block = m.group(0).replace('"status": "planned"', '"status": "available"')

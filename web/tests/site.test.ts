@@ -51,7 +51,7 @@ describe("AI-ready examples, catalog.json and llms.txt", () => {
       const code = exampleCode(id);
       expect(code, id).toContain('from "superlight-map"');
       expect(code).toContain('import "superlight-map/style.css"');
-      expect(code).toMatch(/new (SuperlightMap|SmallMultiples)\(/);
+      expect(code).toMatch(/new (SuperlightMap|SmallMultiples|ProjectedMap|Scrollytelling)\(/);
       expect(code).toContain("theme:");
       expect(code).not.toMatch(/\.\.\.(?![a-z(])|…/); // no elided placeholders (spread syntax is fine)
       expect(code).not.toMatch(/\bundefined\b/);

@@ -37,6 +37,12 @@ export { createLinkBus, type LinkBus, type LinkState, type LinkEvent } from "./c
 export { linkMap, type LinkMapOptions } from "./map/linkMap";
 export { MiniBars, type MiniBarsOptions } from "./map/MiniBars";
 export { paintMiniBars, type BarDatum, type MiniBarsPaintOptions } from "./still/miniBars";
+// Projected engine (other projections, globe) and scrollytelling
+export { fitProjection, rawProject, rotateToView, worldExtent, isVisible, PROJECTIONS, type ProjectionId, type ProjectionSpec, type FittedProjection } from "./core/projections";
+export { paintProjectedFrame, renderProjected, projectedZoom, type ProjectedFrameOptions, type RenderProjectedOptions } from "./still/projectedFrame";
+export { ProjectedMap, type ProjectedMapOptions } from "./map/ProjectedMap";
+export { GlobeArcsLayer, type GlobeArcsOptions, type GlobeArcDatum } from "./layers/globeArcs";
+export { Scrollytelling, type ScrollytellingOptions, type StoryStep } from "./map/Scrollytelling";
 export type { SymbolShape } from "./layers/shared";
 // Shared components and tokens
 export { legendHtml, drawLegends, legendPanelSize, surfaceVars, type LegendSpec } from "./core/legend";
