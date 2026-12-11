@@ -11,10 +11,7 @@ import {
 import { SAMPLE_NETWORK } from "../data/sampleNetwork";
 import { CITIES, COUNTRY_PAPERS, INSTITUTIONS } from "../data/demoData";
 import { CHART_API, defaultState, type DemoState } from "./api";
-import { m2DemoLayers } from "./m2/demos";
-import { registerB4 } from "./m2/mounts4";
-import { registerM3 } from "./m3/mounts";
-import { registerB5 } from "./m2/mounts5";
+import { demoRuntime, ensureLazy, isLazy, lazyReady } from "./lazyDemos";
 import type { ClusterBin, TrackLayer } from "superlight-map";
 
 export type Lang = "zh" | "en";
@@ -96,7 +93,8 @@ export function demoLayers(id: string, state: DemoState = defaultState(id), lang
     case "tooltip":
       return [countries()];
   }
-  return m2DemoLayers(id, s, lang);
+  // M2 / M3 types: from the on-demand runtime (empty until prepareDemo(id) has resolved).
+  return demoRuntime()?.m2DemoLayers(id, s, lang) ?? [];
 }
 
 export const demoView = (id: string) => CHART_API[id]?.view ?? { center: [24, 10] as [number, number], zoom: 2 };
@@ -208,9 +206,26 @@ CUSTOM_DEMOS.track = (el, id, state, lang) => {
   return handle;
 };
 
-registerB4(CUSTOM_DEMOS, mountLayerDemo);
-registerB5(CUSTOM_DEMOS);
-registerM3(CUSTOM_DEMOS, mountLayerDemo);
+
+let registered = false;
+
+/** True when `mountDemo(id)` can run now; otherwise await `prepareDemo(id)` first (M2 / M3 demos load on demand). */
+export function demoReady(id: string): boolean {
+  return lazyReady(id) && (!isLazy(id) || registered);
+}
+
+/** Load the on-demand demo code of `id` (the M2 / M3 runtime, the elevation pack). */
+export function prepareDemo(id: string): Promise<void> {
+  return ensureLazy(id).then(() => {
+    const rt = demoRuntime();
+    if (rt && !registered) {
+      rt.registerB4(CUSTOM_DEMOS, mountLayerDemo);
+      rt.registerB5(CUSTOM_DEMOS);
+      rt.registerM3(CUSTOM_DEMOS, mountLayerDemo);
+      registered = true;
+    }
+  });
+}
 
 /** Mount the live demo of a chart type (custom when registered, else the standard layer demo). */
 export function mountDemo(el: HTMLElement, id: string, state: DemoState, lang: Lang): DemoHandle {

@@ -39,4 +39,5 @@ export function b7Layers(id: string, s: DemoState, lang: Lang): Layer[] | null {
 
 export const B7_THUMB_STATE: Record<string, DemoState> = {
   sankey: { labels: false, maxWidth: 16 },
+  bundling: { edges: "80" },
 };

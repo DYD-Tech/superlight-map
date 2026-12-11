@@ -152,37 +152,44 @@ export function bundleEdges(
       I = Math.max(1, Math.round((I * 2) / 3));
       pts = pts.map((a) => subdivide(a, P));
     }
+    // Double-buffered positions (no per-iteration allocation); Math.sqrt over Math.hypot in the hot loop.
+    let next: Float64Array[] = pts.map((a) => a.slice());
     for (let it = 0; it < I; it++) {
-      const next = pts.map((a) => a.slice());
       for (let e = 0; e < E; e++) {
         const a = pts[e];
+        const out = next[e];
         const kp = K / (len[e] * (P + 1));
         const list = compat[e];
+        const nl = list.length;
         for (let i = 1; i <= P; i++) {
           const x = a[2 * i];
           const y = a[2 * i + 1];
           let fx = kp * (a[2 * i - 2] - x + a[2 * i + 2] - x);
           let fy = kp * (a[2 * i - 1] - y + a[2 * i + 3] - y);
-          for (const q of list) {
+          for (let m = 0; m < nl; m++) {
             // Electrostatic attraction: a unit vector toward the matching point of each compatible edge.
+            const q = list[m];
             const b = pts[q < 0 ? ~q : q];
             const j = q < 0 ? P + 1 - i : i;
             const dx = b[2 * j] - x;
             const dy = b[2 * j + 1] - y;
-            const d = Math.hypot(dx, dy);
-            if (d > 1e-6) {
-              fx += dx / d;
-              fy += dy / d;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > 1e-12) {
+              const inv = 1 / Math.sqrt(d2);
+              fx += dx * inv;
+              fy += dy * inv;
             }
           }
           // Cap the move per iteration so dense bundles do not overshoot.
-          const m = Math.hypot(fx, fy) * S;
-          const cap = m > 6 ? 6 / m : 1;
-          next[e][2 * i] = x + S * fx * cap;
-          next[e][2 * i + 1] = y + S * fy * cap;
+          const m2 = Math.sqrt(fx * fx + fy * fy) * S;
+          const cap = m2 > 6 ? 6 / m2 : 1;
+          out[2 * i] = x + S * fx * cap;
+          out[2 * i + 1] = y + S * fy * cap;
         }
       }
+      const t = pts;
       pts = next;
+      next = t;
     }
   }
   return pts.map((a) => {

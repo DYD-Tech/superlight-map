@@ -2,10 +2,7 @@ import { renderStill, type Layer } from "superlight-map";
 import { defaultState } from "../catalog/api";
 import { FAMILIES, GLYPH, type ChartEntry } from "../catalog/charts";
 import { demoLayers } from "../catalog/demos";
-import { M2_THUMB_STATE } from "../catalog/m2/demos";
-import { B4_THUMBS } from "../catalog/m2/demos4";
-import { B5_THUMBS } from "../catalog/m2/demos5";
-import { M3_THUMBS } from "../catalog/m3/demos";
+import { demoRuntime, ensureLazy, lazyReady } from "../catalog/lazyDemos";
 import { esc, tr, withLang, type Lang } from "../i18n";
 
 /** Thumbnail state: like the demo defaults, but quieter (fewer labels). */
@@ -15,7 +12,7 @@ function thumbLayers(id: string, lang: Lang): Layer[] {
   if (id === "markers") Object.assign(s, { labels: false, shape: "byCategory" });
   if (id === "labels") Object.assign(s, { max: 14, size: 10.5 });
   if (id === "flows") Object.assign(s, { lineStyle: "pulse" });
-  Object.assign(s, M2_THUMB_STATE[id] ?? {});
+  Object.assign(s, demoRuntime()?.M2_THUMB_STATE[id] ?? {});
   // The legend card shows a compact stepped legend: a full multi-legend panel is taller than a thumbnail.
   if (id === "legend") return demoLayers("choropleth", { ...defaultState("choropleth"), classes: 4, smallCountryDots: false }, lang);
   return demoLayers(id, s, lang);
@@ -23,7 +20,16 @@ function thumbLayers(id: string, lang: Lang): Layer[] {
 
 /** Paint a gallery thumbnail with the still engine; returns paint ms. */
 export function paintThumb(canvas: HTMLCanvasElement, id: string, width: number, height: number, theme: string, lang: Lang): { ms: number } {
-  const custom = B4_THUMBS[id] ?? B5_THUMBS[id] ?? M3_THUMBS[id];
+  if (!lazyReady(id)) {
+    // M2 / M3 demos load on demand: paint when they arrive (paint ms is set then).
+    void ensureLazy(id).then(() => {
+      const r = paintThumb(canvas, id, width, height, theme, lang);
+      canvas.dataset.paintMs = r.ms.toFixed(1);
+    });
+    return { ms: Number.NaN };
+  }
+  const rt = demoRuntime();
+  const custom = rt?.B4_THUMBS[id] ?? rt?.B5_THUMBS[id] ?? rt?.M3_THUMBS[id];
   if (custom) return custom(canvas, width, height, theme, lang);
   return renderStill(canvas, { width, height, theme, layers: thumbLayers(id, lang), lang, legend: id === "legend" });
 }

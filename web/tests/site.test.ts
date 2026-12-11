@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHART_API, LINE_STYLE_OPTIONS, PALETTE_OPTIONS, THEME_OPTIONS, SEQ_SCHEMES, DIV_SCHEMES, CAT_SCHEMES, defaultState, exampleCode } from "../src/catalog/api";
 import { buildCatalog, buildLlmsTxt } from "../src/catalog/build";
 import { CHARTS, FAMILIES } from "../src/catalog/charts";
-import { demoLayers } from "../src/catalog/demos";
+import { demoLayers, demoReady, prepareDemo } from "../src/catalog/demos";
 import { mountChartPage } from "../src/components/ChartPage";
 import { matches, mountHome, readFilters } from "../src/components/Home";
 import { withLang } from "../src/i18n";
@@ -37,7 +37,10 @@ describe("chart registry", () => {
     expect([...SEQ_SCHEMES, ...DIV_SCHEMES, ...CAT_SCHEMES].map((o) => o.value).sort()).toEqual(SCHEMES.map((s) => s.id).sort());
   });
 
-  it("builds every available demo from its default state", () => {
+  it("builds every available demo from its default state", async () => {
+    // M3 demos load on demand (separate chunks): load them first.
+    for (const c of CHARTS.filter((x) => x.status === "available")) await prepareDemo(c.id);
+    expect(demoReady("hillshade")).toBe(true);
     for (const c of CHARTS.filter((x) => x.status === "available")) {
       const layers = demoLayers(c.id);
       expect(layers.length, c.id).toBeGreaterThan(0);

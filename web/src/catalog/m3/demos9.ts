@@ -1,11 +1,17 @@
 /** Demo layers of M3 batch 9 (extrusion, hillshade, vector field). */
-import { ExtrusionLayer, HillshadeLayer, VectorFieldLayer, type Layer } from "superlight-map";
-import { worldElevation1d } from "superlight-map/data/elevation";
+import { ExtrusionLayer, HillshadeLayer, VectorFieldLayer, type DemGrid, type Layer } from "superlight-map";
 import { COUNTRY_PAPERS } from "../../data/demoData";
 import { windField } from "../../data/m3Data";
 import type { DemoState } from "../apiKit";
 
 type Lang = "zh" | "en";
+
+/** The elevation pack, set by lazy.ts once superlight-map/data/elevation has loaded. */
+let DEM: DemGrid | null = null;
+const EMPTY_DEM: DemGrid = { width: 2, height: 2, west: -180, east: 180, north: 90, south: -90, values: [0, 0, 0, 0] };
+export function setDem(dem: DemGrid): void {
+  DEM = dem;
+}
 
 export function b9Layers(id: string, s: DemoState, lang: Lang): Layer[] | null {
   const L = (zh: string, en: string) => (lang === "zh" ? zh : en);
@@ -27,7 +33,7 @@ export function b9Layers(id: string, s: DemoState, lang: Lang): Layer[] | null {
       return [
         new HillshadeLayer({
           id,
-          dem: worldElevation1d(),
+          dem: DEM ?? EMPTY_DEM,
           azimuth: Number(s.azimuth ?? 315),
           altitude: Number(s.altitude ?? 45),
           exaggeration: Number(s.exaggeration ?? 40),

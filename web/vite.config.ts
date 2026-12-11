@@ -51,6 +51,14 @@ export default defineConfig({
         roadmap: resolve(import.meta.dirname, "roadmap.html"),
         cookbook: resolve(import.meta.dirname, "cookbook.html"),
       },
+      output: {
+        // Vendor code in its own long-cached chunks, so the shared "frame" chunk is just the library core.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?leaflet[\\/]/.test(id)) return "leaflet";
+          if (/[\\/]node_modules[\\/].*(world-atlas|topojson-client)[\\/]/.test(id)) return "atlas";
+          return undefined;
+        },
+      },
     },
   },
   resolve: {

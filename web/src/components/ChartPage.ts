@@ -1,7 +1,7 @@
 import type { SuperlightMap } from "superlight-map";
 import { CHART_API, defaultState, exampleCode, type ControlDef, type DemoState } from "../catalog/api";
 import { CHARTS, FAMILIES, chartById, type ChartEntry } from "../catalog/charts";
-import { mountDemo, type DemoHandle } from "../catalog/demos";
+import { demoReady, mountDemo, prepareDemo, type DemoHandle } from "../catalog/demos";
 import { DESIGNS, designHref } from "../data/designs";
 import { esc, tr, withLang, type Lang } from "../i18n";
 import { bindCopy, bindLangToggle, footerHtml, headerHtml } from "./shell";
@@ -209,9 +209,9 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
   // ── live demo ───────────────────────────────────────────
   const el = root.querySelector<HTMLElement>("[data-map]")!;
   const statusEl = root.querySelector<HTMLElement>("[data-status]")!;
-  let demo: DemoHandle | null = mountDemo(el, entry.id, state, lang);
-  let map = demo.map;
-  page.map = map;
+  let demo: DemoHandle | null = null;
+  let map: SuperlightMap | null = null;
+  let destroyed = false;
   const showStatus = () => {
     const text = demo?.status() ?? null;
     statusEl.hidden = !text;
@@ -221,7 +221,16 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
     demo?.update(state);
     showStatus();
   };
-  showStatus();
+  // M3 demos (and the elevation pack) load on demand.
+  const start = () => {
+    if (destroyed) return;
+    demo = mountDemo(el, entry.id, state, lang);
+    map = demo.map;
+    page.map = map;
+    showStatus();
+  };
+  if (demoReady(entry.id)) start();
+  else void prepareDemo(entry.id).then(start);
   const codeEl = root.querySelector<HTMLElement>("#code")!;
   const syncUrl = () => {
     const url = new URL(location.href);
@@ -268,6 +277,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
     apply();
   };
   page.destroy = () => {
+    destroyed = true;
     demo?.destroy();
     demo = null;
     map = null;
