@@ -11,6 +11,12 @@ const PROJ_OPTIONS = [
   { value: "orthographic", label: b("正射（地球）", "Orthographic (globe)") },
   { value: "mercator", label: b("Web 墨卡托", "Web Mercator") },
 ];
+/** Central meridian presets of the projections demo (flat projections only). */
+const MERIDIAN_OPTIONS = [
+  { value: "0", label: b("0° 格林尼治", "0° Greenwich") },
+  { value: "105", label: b("105°E 中国居中", "105°E China-centred") },
+  { value: "150", label: b("150°E 太平洋居中", "150°E Pacific-centred") },
+];
 const inst = (name: string) => INSTITUTIONS.find((i) => i[0] === name)!;
 const HEAD = (classes: string[], el = "map") => `// Superlight Map example: complete and self-contained.
 // HTML: <div id="${el}" style="height: 480px"></div>
@@ -26,6 +32,7 @@ export const API_B5: Record<string, ChartApi> = {
     fields: [
       { name: "projection.id", type: '"equal-earth" | "robinson" | "orthographic" | "mercator"', required: true, description: b("投影", "Projection") },
       { name: "projection.rotate", type: "[lng, lat]", required: false, description: b("只用于正射：地球正中的点", "Orthographic only: the point at the centre") },
+      { name: "projection.centralMeridian", type: "number", required: false, description: b("等积地球、罗宾森、墨卡托：地图正中的经度，默认 0；105 让中国居中，150 让太平洋居中。跨过新接缝（中央经线 ±180°）的国家会被切开，分在两侧边缘", "Equal Earth, Robinson, Mercator: longitude at the centre, default 0; 105 centres China, 150 the Pacific. Countries crossing the new seam (central meridian ± 180°) are cut and shown on both edges") },
       { name: "layers", type: "Layer[]", required: true, description: b("和 Leaflet 引擎相同的图层对象（图层只依赖 project）", "The same layer objects as on the Leaflet engine (layers only use project)") },
     ],
     options: [
@@ -38,12 +45,13 @@ export const API_B5: Record<string, ChartApi> = {
       themeControl,
       langControl,
       { key: "projection", label: b("投影", "Projection"), kind: "select", options: PROJ_OPTIONS, default: "equal-earth" },
+      { key: "meridian", label: b("中央经线（平面投影）", "Central meridian (flat)"), kind: "select", options: MERIDIAN_OPTIONS, default: "0" },
       { key: "layer", label: b("图层", "Layer"), kind: "select", options: [{ value: "choropleth", label: b("分级统计", "Choropleth") }, { value: "proportional", label: b("比例圆", "Bubbles") }], default: "choropleth" },
       { key: "scheme", label: b("配色", "Scheme"), kind: "select", options: SEQ_SCHEMES, default: "aurora" },
     ],
     dataNotes: b(
-      "演示数据是示例（各国合作论文数是虚构的）。比较面积时用等积投影（Equal Earth）：墨卡托会把高纬度国家放大好几倍，格陵兰看起来和非洲差不多大。等积地球和罗宾森用格林尼治中央经线；正射投影可以拖动旋转。拖动平移、滚轮或 +/- 缩放、方向键移动。",
-      "Demo data is a sample (invented papers by country). Compare areas on an equal-area projection (Equal Earth): Mercator inflates high latitudes several times, so Greenland looks as big as Africa. Equal Earth and Robinson keep the Greenwich central meridian; the orthographic globe rotates by dragging. Drag to pan, wheel or +/- to zoom, arrow keys to move.",
+      "演示数据是示例（各国合作论文数是虚构的）。比较面积时用等积投影（Equal Earth）：墨卡托会把高纬度国家放大好几倍，格陵兰看起来和非洲差不多大。等积地球、罗宾森和墨卡托可以换中央经线（格林尼治、105°E 中国居中、150°E 太平洋居中）：跨过接缝的国家（如中央经线 105°E 时的加拿大、美国，150°E 时的格陵兰）会在经纬度上切开，分画在左右两侧，不会横穿全图；正射投影可以拖动旋转。拖动平移、滚轮或 +/- 缩放、方向键移动。",
+      "Demo data is a sample (invented papers by country). Compare areas on an equal-area projection (Equal Earth): Mercator inflates high latitudes several times, so Greenland looks as big as Africa. Equal Earth, Robinson and Mercator can change the central meridian (Greenwich, 105°E China-centred, 150°E Pacific-centred): countries crossing the seam (Canada and the USA at 105°E, Greenland at 150°E) are cut in longitude and drawn on both edges instead of across the map; the orthographic globe rotates by dragging. Drag to pan, wheel or +/- to zoom, arrow keys to move.",
     ),
   },
   globe: {
@@ -109,7 +117,7 @@ ${rows(COUNTRY_PAPERS, ([code, value]) => `{ code: ${q(code)}, value: ${value} }
 ];
 
 const map = new ProjectedMap(document.getElementById("map")!, {
-  projection: { id: ${q(s.projection)}${s.projection === "orthographic" ? ", rotate: [20, 25]" : ""} }, // "equal-earth" (equal-area) | "robinson" | "orthographic" | "mercator"
+  projection: { id: ${q(s.projection)}${s.projection === "orthographic" ? ", rotate: [20, 25]" : `, centralMeridian: ${Number(s.meridian ?? 0)}`} }, // "equal-earth" (equal-area) | "robinson" | "orthographic" | "mercator"${s.projection === "orthographic" ? "" : "; centralMeridian: 0 Greenwich, 105 China, 150 Pacific"}
   theme: ${q(s.theme ?? "hologram")},
   legend: ${q(s.legend ?? "bottom-left")},
   lang: "zh",
@@ -129,7 +137,7 @@ ${rows(INSTITUTIONS, ([name, lat, lng, v]) => `        { name: ${q(name)}, lat: 
     },
   ],
 });
-// Switch later: map.setProjection({ id: "robinson" }); PNG: await map.downloadPNG("map.png");
+// Switch later: map.setProjection({ id: "robinson" }); map.setCentralMeridian(150); PNG: await map.downloadPNG("map.png");
 void data;
 void map;
 `,

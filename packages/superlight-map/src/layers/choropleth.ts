@@ -1,5 +1,6 @@
 import { countryCentroid, countryFeature, countryName, featureNumeric, resolveCountry, smallRegionCentroid, type CountryInfo } from "../core/countries";
 import { formatValue, t, type Lang } from "../core/format";
+import { featuresForSeam, seamOf } from "../core/antimeridian";
 import { BaseLayer, type HitResult, type LayerContext } from "../core/layer";
 import type { LegendSpec } from "../core/legend";
 import { classBreaks, classOf, type ClassifyMethod } from "../core/scale";
@@ -126,7 +127,7 @@ export class ChoroplethLayer extends BaseLayer<ChoroplethOptions> {
     ctx.save();
     ctx.lineJoin = "round";
     let hot: DrawnArea | null = null;
-    for (const f of countriesGeo.features) {
+    for (const f of featuresForSeam(countriesGeo.features, seamOf(c.projection))) {
       const numeric = featureNumeric(f);
       const v = numeric ? values.get(numeric) : undefined;
       const info = numeric ? resolveCountry(numeric) : null;

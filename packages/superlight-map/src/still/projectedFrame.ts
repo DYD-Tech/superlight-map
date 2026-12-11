@@ -3,7 +3,8 @@ import { drawBasemap } from "../core/basemapCanvas";
 import type { Lang } from "../core/format";
 import type { Box, Layer } from "../core/layer";
 import { drawLegends } from "../core/legend";
-import { fitProjection, type FittedProjection, type ProjectionSpec } from "../core/projections";
+import { cutFeatures } from "../core/antimeridian";
+import { centralMeridianOf, fitProjection, frameProjection, isFlatProjection, type FittedProjection, type ProjectionSpec } from "../core/projections";
 import type { EngineId } from "../core/stage";
 import type { Canvas2D } from "../map/flow/types";
 import { buildGraticule, type GeoFeature } from "../map/geoBasemap";
@@ -31,6 +32,8 @@ export interface ProjectedFrameOptions {
 
 /** Equivalent Web Mercator zoom of a fitted projection (for layers that scale with zoom). */
 export const projectedZoom = (fit: FittedProjection) => Math.log2((2 * Math.PI * fit.scale) / 256);
+
+const GRATICULE = [buildGraticule(30)];
 
 function strokeLines(ctx: Canvas2D, f: GeoFeature, fit: FittedProjection): void {
   const g = f.geometry;
@@ -76,11 +79,12 @@ export function paintProjectedFrame(ctx: Canvas2D, o: ProjectedFrameOptions): vo
     ctx.beginPath();
     fit.outline(ctx);
     ctx.clip();
-    drawBasemap(ctx, { ...style, graticule: undefined, vignette: undefined } as BasemapStyle, fit.projectClamped, o.width, o.height);
+    const seam = isFlatProjection(fit.spec) ? centralMeridianOf(fit.spec) : undefined;
+    drawBasemap(ctx, { ...style, graticule: undefined, vignette: undefined } as BasemapStyle, fit.projectClamped, o.width, o.height, seam);
     if (o.graticule !== false) {
       ctx.strokeStyle = style.graticule?.color ?? alpha(o.theme.kind === "light" ? "#3b4250" : "#9fc4e8", 0.14);
       ctx.lineWidth = 0.6;
-      strokeLines(ctx, buildGraticule(30), fit);
+      for (const f of seam === undefined ? GRATICULE : cutFeatures(GRATICULE, seam)) strokeLines(ctx, f, fit);
     }
     if (globe) {
       // Limb shading: the sphere reads as round.
@@ -103,7 +107,7 @@ export function paintProjectedFrame(ctx: Canvas2D, o: ProjectedFrameOptions): vo
   const frame = { width: o.width, height: o.height, project: fit.project, zoom: projectedZoom(fit), theme: o.theme, basemap: o.basemap, layers: o.layers, lang: o.lang, engine: o.engine, reducedMotion: o.reducedMotion, highlight: o.highlight };
   for (const layer of o.layers) {
     ctx.save();
-    layer.draw({ ...layerContext(ctx, frame, reserved, layer), projection: { id: fit.spec.id, rotate: fit.spec.rotate ?? [0, 0], scale: fit.scale, cx: fit.cx, cy: fit.cy } });
+    layer.draw({ ...layerContext(ctx, frame, reserved, layer), projection: frameProjection(fit) });
     ctx.restore();
   }
   if (o.legend) drawLegends(ctx, collectLegends(o.layers, o.theme, o.lang), base, 12, o.height - 12, "bottom-left");

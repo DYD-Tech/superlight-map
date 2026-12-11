@@ -1,7 +1,7 @@
 import type { Lang } from "../core/format";
 import type { HitResult, Layer } from "../core/layer";
 import { legendHtml, surfaceVars } from "../core/legend";
-import { fitProjection, type FittedProjection, type ProjectionSpec } from "../core/projections";
+import { centralMeridianOf, fitProjection, frameProjection, type FittedProjection, type ProjectionSpec } from "../core/projections";
 import { Tooltip } from "../core/tooltip";
 import { collectLegends } from "../still/frame";
 import { paintProjectedFrame, projectedZoom } from "../still/projectedFrame";
@@ -143,6 +143,14 @@ export class ProjectedMap {
     this.schedule();
   }
 
+  /** Flat projections: the longitude at the centre (e.g. 0 Greenwich, 105 China, 150 Pacific). The globe ignores it (use setRotate). */
+  setCentralMeridian(lng: number): void {
+    this.spec = { ...this.spec, centralMeridian: ((((lng + 180) % 360) + 360) % 360) - 180 };
+    this.offset = [0, 0];
+    this.updateLabel();
+    this.schedule();
+  }
+
   setZoom(zoom: number): void {
     this.zoom = Math.max(0.6, Math.min(8, zoom));
     this.schedule();
@@ -243,7 +251,7 @@ export class ProjectedMap {
       for (const l of this.layerList) {
         if (!l.isAnimated?.(reduced) || !l.drawMotion) continue;
         ctx.save();
-        l.drawMotion({ ctx, width: w, height: h, project: this.fit.project, zoom: projectedZoom(this.fit), theme: this.theme, base, light: this.theme.kind === "light", engine: "projected", lang: this.lang, reducedMotion: false, highlight: this.highlight.get(l.id) ?? null, reserved: [], projection: { id: this.spec.id, rotate: this.spec.rotate ?? [0, 0], scale: this.fit.scale, cx: this.fit.cx, cy: this.fit.cy } }, time / 1000);
+        l.drawMotion({ ctx, width: w, height: h, project: this.fit.project, zoom: projectedZoom(this.fit), theme: this.theme, base, light: this.theme.kind === "light", engine: "projected", lang: this.lang, reducedMotion: false, highlight: this.highlight.get(l.id) ?? null, reserved: [], projection: frameProjection(this.fit) }, time / 1000);
         ctx.restore();
       }
     }
@@ -397,7 +405,9 @@ export class ProjectedMap {
     const zh = this.lang === "zh";
     const names: Record<string, [string, string]> = { "equal-earth": ["等积地球投影", "Equal Earth projection"], robinson: ["罗宾森投影", "Robinson projection"], orthographic: ["地球（正射投影）", "Globe (orthographic)"], mercator: ["Web 墨卡托投影", "Web Mercator"] };
     const n = names[this.spec.id] ?? [this.spec.id, this.spec.id];
-    this.canvas.setAttribute("aria-label", `${zh ? n[0] : n[1]}${zh ? "。方向键旋转或平移，加减号缩放。" : ". Arrow keys rotate or pan, +/- zoom."}`);
+    const lon0 = centralMeridianOf(this.spec);
+    const centre = lon0 === 0 ? "" : zh ? `，中央经线 ${Math.abs(lon0)}°${lon0 > 0 ? "E" : "W"}` : `, central meridian ${Math.abs(lon0)}°${lon0 > 0 ? "E" : "W"}`;
+    this.canvas.setAttribute("aria-label", `${zh ? n[0] : n[1]}${centre}${zh ? "。方向键旋转或平移，加减号缩放。" : ". Arrow keys rotate or pan, +/- zoom."}`);
   }
 
   private renderLegend(): void {

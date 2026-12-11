@@ -1,6 +1,7 @@
 import { alpha, mixOklch } from "../core/color";
 import { countryCentroid, countryName, featureNumeric, resolveCountry } from "../core/countries";
 import { formatValue, type Lang } from "../core/format";
+import { featuresForSeam, seamOf } from "../core/antimeridian";
 import { BaseLayer, type HitResult, type LayerContext } from "../core/layer";
 import type { LegendSpec } from "../core/legend";
 import { classBreaks, classOf, sizeLegendValues, sqrtRadius, type ClassifyMethod } from "../core/scale";
@@ -215,7 +216,7 @@ export class AnimatedChangeLayer extends BaseLayer<AnimatedChangeOptions> {
     if ((this.options.mode ?? "fill") === "fill") {
       ctx.lineJoin = "round";
       const drawnRings: Point[][][] = [];
-      for (const f of countriesGeo.features) {
+      for (const f of featuresForSeam(countriesGeo.features, seamOf(c.projection))) {
         const numeric = featureNumeric(f);
         const rings = projectRings(f, project);
         const bbox = ringsBox(rings);

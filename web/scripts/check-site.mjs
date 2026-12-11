@@ -356,6 +356,18 @@ for (const [path, check] of [
     const tip = await page.$eval("[data-map] .slm-tooltip", (t) => (t.hidden ? "" : t.textContent)).catch(() => "");
     ok("projections: tooltip on hover", /中国/.test(tip), tip);
   }
+  // Central meridian: 105°E puts China in the middle; Canada is cut at the seam (75°W) and still hit-tests on both edges.
+  await page.selectOption('[data-key="meridian"]', "105");
+  await page.waitForTimeout(250);
+  const mer = await page.evaluate(() => {
+    const pm = document.querySelector("[data-map]").slmHost; const fit = pm.getFit(); const w = pm.container?.clientWidth ?? document.querySelector("[data-map]").clientWidth;
+    const cn = fit.project(35, 104); const a = fit.project(58, -72); const b = fit.project(58, -100);
+    return { lon0: pm.getProjection().centralMeridian, cnMid: Math.abs(cn.x - fit.cx) < 30, edges: Math.abs(a.x - b.x) > w * 0.5, ca: [pm.hitTest(a)?.title, pm.hitTest(b)?.title] };
+  });
+  ok("projections: central meridian 105°E centres China; Canada cut on both edges", mer.lon0 === 105 && mer.cnMid && mer.edges && mer.ca[0] === "加拿大" && mer.ca[1] === "加拿大", JSON.stringify(mer));
+  ok("projections: meridian → URL + code", page.url().includes("meridian=105") && (await page.textContent("#code")).includes("centralMeridian: 105"));
+  await page.selectOption('[data-key="meridian"]', "0");
+  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SHOTS}/b5-projections.png` });
   const dl = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
   await page.click("[data-export]");

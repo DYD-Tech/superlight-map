@@ -4,13 +4,21 @@
  * Forward maths only; layers keep depending on a plain `Projector`.
  */
 import type { Point, Projector } from "../map/flow/types";
+import { relativeLng } from "./antimeridian";
 
 export type ProjectionId = "equal-earth" | "robinson" | "orthographic" | "mercator";
 
 export interface ProjectionSpec {
   id: ProjectionId;
-  /** Orthographic only: [lng, lat] in degrees of the point at the centre. Other projections use the Greenwich meridian. */
+  /** Orthographic only: [lng, lat] in degrees of the point at the centre. */
   rotate?: [number, number];
+  /**
+   * Flat projections (Equal Earth, Robinson, Mercator): the longitude at the
+   * centre of the map, in degrees. Default 0 (Greenwich); 105 centres China,
+   * 150 the Pacific. The seam moves to centralMeridian ± 180°; geometry that
+   * crosses it is cut (core/antimeridian.ts). Ignored by the orthographic globe.
+   */
+  centralMeridian?: number;
 }
 
 const RAD = Math.PI / 180;
@@ -59,15 +67,11 @@ export function rotateToView(lng: number, lat: number, rotate: [number, number])
   return [x, y, z];
 }
 
-function wrapLng(l: number): number {
-  // The basemap unwraps small rings that straddle the antimeridian (Fiji, Chukotka) past ±180;
-  // with a fixed central meridian those vertices are pinned to the edge instead of wrapping
-  // (wrapping would draw a band across the whole map). Far-off values still wrap.
-  if (l > 180 && l <= 360) return 180;
-  if (l < -180 && l >= -360) return -180;
-  if (l >= -180 && l <= 180) return l;
-  return ((((l + 180) % 360) + 360) % 360) - 180;
-}
+/** True for the flat (non-azimuthal) projections, which have a seam at centralMeridian ± 180°. */
+export const isFlatProjection = (spec: ProjectionSpec): boolean => spec.id !== "orthographic";
+
+/** The central meridian of a flat projection, wrapped into [-180, 180); 0 for the globe. */
+export const centralMeridianOf = (spec: ProjectionSpec): number => (isFlatProjection(spec) ? relativeLng(spec.centralMeridian ?? 0, 0) : 0);
 
 /** Unit-plane forward projection (y up) for a spec; null when the point is on the far side (orthographic). */
 export function rawProject(spec: ProjectionSpec, lat: number, lng: number, clampBack = false): [number, number] | null {
@@ -80,8 +84,9 @@ export function rawProject(spec: ProjectionSpec, lat: number, lng: number, clamp
     return [x / r, y / r];
   }
   const raw = spec.id === "robinson" ? robinson : spec.id === "mercator" ? mercator : equalEarth;
-  // Non-azimuthal projections keep the Greenwich central meridian (the basemap is split at ±180°).
-  return raw(wrapLng(lng) * RAD, lat * RAD);
+  // Flat projections: longitude relative to the central meridian. Geometry that crosses the seam
+  // must be cut first (cutFeatures / cutLine), or a segment would span the whole map.
+  return raw(relativeLng(lng, centralMeridianOf(spec)) * RAD, lat * RAD);
 }
 
 /** Unit-plane bounds of the whole projected world. */
@@ -93,8 +98,8 @@ export function worldExtent(spec: ProjectionSpec): { x0: number; y0: number; x1:
   let y1 = -Infinity;
   const latMax = spec.id === "mercator" ? 80 : 90;
   for (let lat = -latMax; lat <= latMax; lat += 2.5)
-    for (const lng of [-180, 0, 180]) {
-      const p = rawProject({ ...spec, rotate: [0, 0] }, lat, lng)!;
+    for (const lng of [-179.9999, 0, 179.9999]) {
+      const p = rawProject({ ...spec, rotate: [0, 0], centralMeridian: 0 }, lat, lng)!;
       x0 = Math.min(x0, p[0]);
       x1 = Math.max(x1, p[0]);
       y0 = Math.min(y0, p[1]);
@@ -118,6 +123,11 @@ export interface FittedProjection {
   outline: (ctx: { moveTo(x: number, y: number): void; lineTo(x: number, y: number): void; arc(x: number, y: number, r: number, a: number, b: number): void; closePath(): void }) => void;
 }
 
+/** The `projection` field of a layer frame on the projected engine. */
+export function frameProjection(fit: FittedProjection): { id: string; rotate: [number, number]; scale: number; cx: number; cy: number; centralMeridian: number } {
+  return { id: fit.spec.id, rotate: fit.spec.rotate ?? [0, 0], scale: fit.scale, cx: fit.cx, cy: fit.cy, centralMeridian: centralMeridianOf(fit.spec) };
+}
+
 /**
  * Fit a projection into width × height with padding; `zoom` multiplies the
  * fitted scale. Returns projectors and the outline painter.
@@ -137,7 +147,7 @@ export function fitProjection(spec: ProjectionSpec, width: number, height: numbe
       ctx.arc(cx, cy, scale, 0, Math.PI * 2);
       return;
     }
-    const unrot = { ...spec, rotate: [0, 0] as [number, number] };
+    const unrot = { ...spec, rotate: [0, 0] as [number, number], centralMeridian: 0 };
     const latMax = spec.id === "mercator" ? 85 : 90;
     const pts: Point[] = [];
     for (let lat = -latMax; lat <= latMax; lat += 2) pts.push(toPx(rawProject(unrot, lat, 179.999)));

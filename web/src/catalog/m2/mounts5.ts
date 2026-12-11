@@ -14,7 +14,7 @@ function expose(el: HTMLElement, host: unknown): void {
 
 export function registerB5(custom: Record<string, DemoMount>): void {
   custom.projections = (el, _id, state, lang) => {
-    const proj = (s: DemoState) => ({ id: String(s.projection ?? "equal-earth") as ProjectionId, rotate: [20, 25] as [number, number] });
+    const proj = (s: DemoState) => ({ id: String(s.projection ?? "equal-earth") as ProjectionId, rotate: [20, 25] as [number, number], centralMeridian: Number(s.meridian ?? 0) });
     const pm = new ProjectedMap(el, { projection: proj(state), theme: String(state.theme ?? "hologram"), legend: (state.legend as Legend) ?? "bottom-left", lang, layers: projectionLayers(state, lang) });
     expose(el, pm);
     let cur = state;
@@ -24,6 +24,7 @@ export function registerB5(custom: Record<string, DemoMount>): void {
         if (s.theme !== cur.theme) pm.setTheme(String(s.theme));
         if (s.legend !== cur.legend) pm.setLegendPosition(s.legend as Legend);
         if (s.projection !== cur.projection) pm.setProjection(proj(s));
+        else if (s.meridian !== cur.meridian) pm.setCentralMeridian(Number(s.meridian ?? 0));
         if (s.layer !== cur.layer) {
           for (const l of [...pm.layers]) pm.removeLayer(l);
           for (const l of projectionLayers(s, lang)) pm.addLayer(l);

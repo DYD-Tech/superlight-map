@@ -1,6 +1,7 @@
 import { mixOklch, withLightness, hexToOklch } from "../core/color";
 import { countryName, featureNumeric, resolveCountry, smallRegionCentroid, type CountryInfo } from "../core/countries";
 import { formatValue, type Lang } from "../core/format";
+import { featuresForSeam, seamOf } from "../core/antimeridian";
 import { BaseLayer, type HitResult, type LayerContext } from "../core/layer";
 import type { LegendSpec } from "../core/legend";
 import { classBreaks, classOf } from "../core/scale";
@@ -108,7 +109,7 @@ export class BivariateLayer extends BaseLayer<BivariateOptions> {
     this.areas = [];
     ctx.save();
     ctx.lineJoin = "round";
-    for (const f of countriesGeo.features) {
+    for (const f of featuresForSeam(countriesGeo.features, seamOf(c.projection))) {
       const numeric = featureNumeric(f);
       const d = numeric ? (byNum.get(numeric) ?? null) : null;
       const rings = projectRings(f, project);

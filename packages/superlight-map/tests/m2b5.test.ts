@@ -28,7 +28,8 @@ describe("projections", () => {
   it("Robinson uses the table (x at the equator edge 0.8487π)", () => {
     expect(rawProject({ id: "robinson" }, 0, 180)![0]).toBeCloseTo(0.8487 * Math.PI, 3);
     expect(rawProject({ id: "equal-earth" }, 0, -180)![0]).toBeLessThan(0);
-    expect(rawProject({ id: "equal-earth" }, 0, 190)![0]).toBeCloseTo(rawProject({ id: "equal-earth" }, 0, 180)![0], 6);
+    // Points past ±180 wrap (190°E is 170°W); basemap rings that cross the seam are cut instead (antimeridian.test.ts).
+    expect(rawProject({ id: "equal-earth" }, 0, 190)![0]).toBeCloseTo(rawProject({ id: "equal-earth" }, 0, -170)![0], 6);
     expect(rawProject({ id: "robinson" }, 90, 0)![1]).toBeCloseTo(1.3523, 4);
   });
   it("orthographic hides the far side and rotates", () => {

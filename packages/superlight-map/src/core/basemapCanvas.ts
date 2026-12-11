@@ -1,6 +1,7 @@
 import type { Canvas2D, Projector } from "../map/flow/types";
 import { buildGraticule, countriesGeo, hexToRgba, landGeo, type GeoFeature, type GeoFeatureCollection } from "../map/geoBasemap";
 import type { BasemapStroke, BasemapStyle } from "../map/mapStyles";
+import { cutFeatures } from "./antimeridian";
 
 /** Trace polygon / multipolygon / line features into the current path. */
 export function traceFeatures(ctx: Canvas2D, features: GeoFeature[], project: Projector, close: boolean): void {
@@ -33,9 +34,9 @@ export function traceGeometry(ctx: Canvas2D, geometry: GeoFeature["geometry"], p
   }
 }
 
-function strokeAll(ctx: Canvas2D, data: GeoFeatureCollection | GeoFeature, stroke: BasemapStroke, project: Projector, close: boolean): void {
+function strokeAll(ctx: Canvas2D, data: GeoFeatureCollection | GeoFeature | GeoFeature[], stroke: BasemapStroke, project: Projector, close: boolean): void {
   ctx.beginPath();
-  traceFeatures(ctx, "features" in data ? data.features : [data], project, close);
+  traceFeatures(ctx, Array.isArray(data) ? data : "features" in data ? data.features : [data], project, close);
   ctx.strokeStyle = stroke.color;
   ctx.lineWidth = stroke.widthPx;
   ctx.setLineDash(stroke.dash ? stroke.dash.split(/[ ,]+/).map(Number) : []);
@@ -46,22 +47,30 @@ function strokeAll(ctx: Canvas2D, data: GeoFeatureCollection | GeoFeature, strok
  * The vector basemap painted onto a canvas (the still engine and PNG export),
  * matching the Leaflet SVG basemap: sea, coastline halos, land, graticule,
  * borders, coastline and vignette.
+ *
+ * `seam`: on a flat projection, its central meridian. Land, borders and the
+ * graticule are then cut at centralMeridian ± 180° (core/antimeridian.ts), so
+ * no ring is drawn across the map. Omit it on Web Mercator tiles (Leaflet,
+ * renderStill), whose data is already split at ±180°.
  */
-export function drawBasemap(ctx: Canvas2D, style: BasemapStyle, project: Projector, width: number, height: number): void {
+export function drawBasemap(ctx: Canvas2D, style: BasemapStyle, project: Projector, width: number, height: number, seam?: number): void {
+  const cut = (features: GeoFeature[]) => (seam === undefined ? features : cutFeatures(features, seam));
+  const land = cut(landGeo.features);
   ctx.save();
   ctx.fillStyle = style.sea;
   ctx.fillRect(0, 0, width, height);
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  for (const s of style.landUnder ?? []) strokeAll(ctx, landGeo, s, project, true);
+  for (const s of style.landUnder ?? []) strokeAll(ctx, land, s, project, true);
   ctx.beginPath();
-  traceFeatures(ctx, landGeo.features, project, true);
+  traceFeatures(ctx, land, project, true);
   ctx.fillStyle = style.land;
   ctx.fill("evenodd" as never);
-  if (style.graticule) strokeAll(ctx, buildGraticule(style.graticule.step), { color: style.graticule.color, widthPx: style.graticule.widthPx }, project, false);
+  if (style.graticule) strokeAll(ctx, cut([buildGraticule(style.graticule.step)]), { color: style.graticule.color, widthPx: style.graticule.widthPx }, project, false);
   const borders = style.borders === undefined ? [{ color: style.border, widthPx: style.borderWidthPx }] : (style.borders ?? []);
-  for (const s of borders) strokeAll(ctx, countriesGeo, s, project, true);
-  for (const s of style.landOver ?? []) strokeAll(ctx, landGeo, s, project, true);
+  const countries = borders.length ? cut(countriesGeo.features) : [];
+  for (const s of borders) strokeAll(ctx, countries, s, project, true);
+  for (const s of style.landOver ?? []) strokeAll(ctx, land, s, project, true);
   ctx.setLineDash([]);
   ctx.restore();
 }

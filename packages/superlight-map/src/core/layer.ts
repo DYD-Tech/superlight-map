@@ -23,7 +23,15 @@ export interface LayerContext {
   /** Label boxes already taken this frame (layers append theirs), for collision avoidance across layers. */
   reserved: Box[];
   /** On the projected engine: the projection, for layers that need more than `project` (e.g. lifted globe arcs). */
-  projection?: { id: string; rotate: [number, number]; scale: number; cx: number; cy: number };
+  projection?: {
+    id: string;
+    rotate: [number, number];
+    scale: number;
+    cx: number;
+    cy: number;
+    /** Flat projections: the central meridian (degrees). Area layers cut their rings at its seam (cutFeatures, seamOf). */
+    centralMeridian?: number;
+  };
 }
 
 export interface Box {
