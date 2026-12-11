@@ -63,6 +63,8 @@ export interface Layer<O = unknown> {
   drawMotion?(c: LayerContext, time: number): void;
   getOptions(): O;
   setOptions(options: Partial<O>): void;
+  /** Called by interactive hosts when a legend cell with this layer's id is hovered (key) or left (null). */
+  legendHover?(key: string | null): void;
   /** Set by the host: call to request a redraw. */
   invalidate?: () => void;
 }

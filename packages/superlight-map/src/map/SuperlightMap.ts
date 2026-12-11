@@ -298,6 +298,19 @@ export class SuperlightMap {
       this.legendEl.setAttribute("aria-label", this.lang === "zh" ? "图例" : "Legend");
       L.DomEvent.disableClickPropagation(this.legendEl);
       L.DomEvent.disableScrollPropagation(this.legendEl);
+      // Interactive legends (e.g. the bivariate grid): hovering a keyed cell tells its layer.
+      let hoverKey: string | null = null;
+      const hover = (e: Event) => {
+        const cell = (e.target as HTMLElement | null)?.closest?.<HTMLElement>("[data-legend-layer]");
+        const key = cell ? `${cell.dataset.legendLayer}|${cell.dataset.legendKey}` : null;
+        if (key === hoverKey) return;
+        const prev = hoverKey?.split("|")[0];
+        hoverKey = key;
+        if (prev && (!cell || cell.dataset.legendLayer !== prev)) this.getLayer(prev)?.legendHover?.(null);
+        if (cell) this.getLayer(cell.dataset.legendLayer!)?.legendHover?.(cell.dataset.legendKey ?? null);
+      };
+      this.legendEl.addEventListener("pointerover", hover);
+      this.legendEl.addEventListener("pointerleave", hover);
       this.container.append(this.legendEl);
     }
     this.legendEl.setAttribute("style", surfaceVars(themeBase(this.theme)));

@@ -284,7 +284,7 @@ export function hasCountryPolygon(code: string | number): boolean {
   return Boolean(info && countryFeature(info.numeric));
 }
 
-function projectRings(f: GeoFeature, project: (lat: number, lng: number) => Point): Point[][] {
+export function projectRings(f: GeoFeature, project: (lat: number, lng: number) => Point): Point[][] {
   const out: Point[][] = [];
   const g = f.geometry;
   const polys = g.type === "Polygon" ? [g.coordinates as number[][][]] : g.type === "MultiPolygon" ? (g.coordinates as number[][][][]) : [];
@@ -292,14 +292,14 @@ function projectRings(f: GeoFeature, project: (lat: number, lng: number) => Poin
   return out;
 }
 
-function traceRings(ctx: Canvas2D, rings: Point[][]): void {
+export function traceRings(ctx: Canvas2D, rings: Point[][]): void {
   for (const ring of rings) {
     ring.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.closePath();
   }
 }
 
-function ringsBox(rings: Point[][]): [number, number, number, number] {
+export function ringsBox(rings: Point[][]): [number, number, number, number] {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -328,7 +328,7 @@ export function pointInRings(p: Point, rings: Point[][]): boolean {
 }
 
 /** Diagonal hatching inside the rings (no-data areas). */
-function hatch(ctx: Canvas2D, rings: Point[][], [x0, y0, x1, y1]: [number, number, number, number], color: string): void {
+export function hatch(ctx: Canvas2D, rings: Point[][], [x0, y0, x1, y1]: [number, number, number, number], color: string): void {
   if (x1 - x0 < 3 || y1 - y0 < 3) return;
   ctx.save();
   ctx.beginPath();

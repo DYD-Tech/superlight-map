@@ -1,6 +1,6 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
-import { ChartMarkerLayer, ClusterLayer, HeatmapLayer, HexbinLayer, PulseLayer, mercatorProjector, renderStill, type Layer } from "../src/index";
+import { BivariateLayer, CalloutsLayer, ChartMarkerLayer, ClusterLayer, DorlingLayer, HeatmapLayer, HexbinLayer, PulseLayer, TileGridLayer, bivariateColors, countryCentroid, legendHtml, mercatorProjector, renderStill, resolveCountry, tileGridLayout, type Layer } from "../src/index";
 
 const W = 720;
 const H = 400;
@@ -147,3 +147,106 @@ describe("chart marker", () => {
 
 import { THEMES } from "../src/index";
 const THEMES_DARK = THEMES[0];
+
+const VALUES: [string, number, number][] = [
+  ["US", 1180, 300], ["CN", 960, 120], ["GB", 640, 260], ["DE", 470, 180], ["FR", 390, 90], ["JP", 330, 140], ["IN", 280, 30], ["BR", 140, 20],
+  ["AU", 210, 160], ["CA", 300, 70], ["ZA", 48, 10], ["EG", 28, 60], ["MX", 58, 15], ["AR", 34, 40], ["RU", 90, 25], ["NL", 200, 210], ["BE", 110, 150], ["CH", 220, 230],
+];
+
+describe("bivariate", () => {
+  it("builds a 3×3 matrix whose corners differ, classes by tertiles and reacts to legend hover", () => {
+    const cols = bivariateColors("teal-magenta", true);
+    expect(cols).toHaveLength(9);
+    expect(new Set(cols).size).toBe(9);
+    const layer = new BivariateLayer({ data: VALUES.map(([code, a, b]) => ({ code, a, b })), labels: ["论文", "引用"] });
+    expect(layer.cellOf({ code: "US", a: 1180, b: 300 })).toBe("2:2");
+    expect(layer.cellOf({ code: "ZA", a: 48, b: 10 })).toBe("0:0");
+    const legend = layer.legend(THEMES_DARK, "zh");
+    expect(legend.kind).toBe("matrix");
+    const html = legendHtml(legend);
+    expect(html.match(/data-legend-key/g)).toHaveLength(9);
+    expect(html).toContain(`data-legend-layer="${layer.id}"`);
+    let n = 0;
+    layer.invalidate = () => n++;
+    layer.legendHover("2:2");
+    expect(layer.getOptions().focus).toBe("2:2");
+    expect(n).toBe(1);
+    still([layer]);
+    const p = project(40, -100);
+    const hit = layer.hitTest(p)!;
+    expect(hit.title).toBe("美国");
+    expect(hit.rows?.[0][1]).toContain("高");
+  });
+});
+
+describe("dorling", () => {
+  it("places one circle per country without overlaps, near the centroid, cached per zoom", () => {
+    const layer = new DorlingLayer({ data: VALUES.map(([code, value]) => ({ code, value })) });
+    const placed = layer.layout(project, 2);
+    expect(placed).toHaveLength(VALUES.length);
+    for (let i = 0; i < placed.length; i++)
+      for (let j = i + 1; j < placed.length; j++) {
+        const A = placed[i];
+        const B = placed[j];
+        expect(Math.hypot(A.wx - B.wx, A.wy - B.wy)).toBeGreaterThan(A.r + B.r - 0.5);
+      }
+    const us = placed.find((p) => p.info.alpha2 === "US")!;
+    const at = countryCentroid(resolveCountry("US")!.numeric)!;
+    const a = project(0, 0);
+    const home = project(at[0], at[1]);
+    expect(Math.hypot(a.x + us.wx - home.x, a.y + us.wy - home.y)).toBeLessThan(us.r * 2);
+    expect(layer.layout(project, 2)).toBe(placed);
+    still([layer]);
+    expect(layer.hitTest({ x: a.x + us.wx, y: a.y + us.wy })?.title).toBe("美国");
+  });
+});
+
+describe("tile grid", () => {
+  it("gives every country its own cell near its centroid and honours custom layouts", () => {
+    const codes = VALUES.map(([c]) => c);
+    const layout = tileGridLayout(codes, 6);
+    expect(layout.size).toBe(codes.length);
+    expect(new Set([...layout.values()].map((v) => v.join(":"))).size).toBe(codes.length);
+    // NL, BE, DE, FR, CH, GB are neighbours: all within a few cells of each other.
+    const nl = layout.get(resolveCountry("NL")!.numeric)!;
+    const be = layout.get(resolveCountry("BE")!.numeric)!;
+    expect(Math.abs(nl[0] - be[0]) + Math.abs(nl[1] - be[1])).toBeLessThanOrEqual(3);
+    const layer = new TileGridLayer({ data: VALUES.map(([code, value]) => ({ code, value })), layout: { US: [5, 15] } });
+    expect(layer.layout().get(resolveCountry("US")!.numeric)).toEqual([5, 15]);
+    still([layer]);
+    expect(layer.legend(THEMES_DARK, "en").note).toBeUndefined();
+    expect(new TileGridLayer({ data: [{ code: "US", value: 1 }] }).legend(THEMES_DARK, "en").note).toContain("not hand-reviewed");
+  });
+});
+
+describe("callouts", () => {
+  it("places boxes without overlapping each other and inside the frame", () => {
+    const layer = new CalloutsLayer({
+      data: [
+        { lat: 51.5, lng: -0.1, title: "London", text: "Home institution\n60 papers" },
+        { lat: 48.9, lng: 2.35, title: "Paris", text: "Close partner" },
+        { lat: 52.5, lng: 13.4, title: "Berlin", text: "Three joint grants" },
+        { lat: 40.7, lng: -74, text: "纽约：引用最多的城市" },
+      ],
+    });
+    still([layer]);
+    const boxes = layer.boxes();
+    expect(boxes).toHaveLength(4);
+    for (let i = 0; i < boxes.length; i++) {
+      const a = boxes[i].box;
+      expect(a.x).toBeGreaterThanOrEqual(0);
+      expect(a.y).toBeGreaterThanOrEqual(0);
+      expect(a.x + a.w).toBeLessThanOrEqual(W);
+      for (let j = i + 1; j < boxes.length; j++) {
+        const b = boxes[j].box;
+        const ov = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0;
+        expect(ov, `${i} vs ${j}`).toBe(false);
+      }
+    }
+    const b0 = boxes[0].box;
+    expect(layer.hitTest({ x: b0.x + 4, y: b0.y + 4 })?.title).toBe("London");
+    const only = new CalloutsLayer({ data: [{ lat: 0, lng: 0, text: "a", id: "a" }, { lat: 10, lng: 10, text: "b", id: "b" }], visible: ["b"] });
+    still([only]);
+    expect(only.boxes().map((b) => b.key)).toEqual(["b"]);
+  });
+});

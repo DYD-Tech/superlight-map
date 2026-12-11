@@ -319,8 +319,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "dorling",
@@ -339,8 +339,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "high",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "tile-grid",
@@ -359,8 +359,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M3",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "dot-density",
@@ -745,8 +745,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P1",
     "milestone": "M2",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "scrollytelling",

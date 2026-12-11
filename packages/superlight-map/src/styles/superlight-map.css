@@ -155,3 +155,9 @@
 .slm-tooltip__rows { margin-top: 4px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .slm-tooltip__rows th { padding: 1px 10px 1px 0; text-align: left; font-weight: 400; color: var(--slm-ink-muted, #555); }
 .slm-tooltip__rows td { padding: 1px 0; text-align: right; }
+.slm-legend__matrix { display: flex; flex-direction: column; gap: 3px; }
+.slm-legend__ylab, .slm-legend__xlab { font-size: 10.5px; color: var(--slm-ink-muted); }
+.slm-legend__cells { display: grid; grid-template-columns: repeat(3, 15px); gap: 1px; margin-left: 12px; }
+.slm-legend__xlab { margin-left: 12px; }
+.slm-legend__cell { width: 15px; height: 15px; background: var(--c); cursor: pointer; outline-offset: 1px; }
+.slm-legend__cell:hover { outline: 1.5px solid var(--slm-accent); }

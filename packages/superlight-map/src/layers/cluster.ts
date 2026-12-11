@@ -167,7 +167,7 @@ export class ClusterLayer extends BaseLayer<ClusterOptions> {
       ctx.lineWidth = hot ? 2 : 1.2;
       ctx.strokeStyle = hot ? c.base.accent : symbolStroke(color, c.light);
       ctx.stroke();
-      ctx.font = fontAt(c.base.font, 650, r > 18 ? 12.5 : 11);
+      ctx.font = fontAt(c.base.font, 600, r > 18 ? 12.5 : 11);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = c.light ? "#ffffff" : "#04121c";

@@ -15,6 +15,10 @@ export { PulseLayer, type PulseOptions, type PulseDatum } from "./layers/pulse";
 export { HeatmapLayer, type HeatmapOptions, type HeatDatum } from "./layers/heatmap";
 export { HexbinLayer, type HexbinOptions, type BinDatum, type Bin } from "./layers/hexbin";
 export { ChartMarkerLayer, type ChartMarkerOptions, type ChartMarkerDatum } from "./layers/chartMarker";
+export { BivariateLayer, bivariateColors, type BivariateOptions, type BivariateDatum } from "./layers/bivariate";
+export { DorlingLayer, type DorlingOptions, type DorlingDatum } from "./layers/dorling";
+export { TileGridLayer, tileGridLayout, type TileGridOptions, type TileGridDatum } from "./layers/tileGrid";
+export { CalloutsLayer, type CalloutsOptions, type CalloutDatum } from "./layers/callouts";
 export type { SymbolShape } from "./layers/shared";
 // Shared components and tokens
 export { legendHtml, drawLegends, surfaceVars, type LegendSpec } from "./core/legend";

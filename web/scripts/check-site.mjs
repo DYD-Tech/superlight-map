@@ -213,6 +213,21 @@ for (const [path, check] of [
   }
 }
 
+// 5b2. interactive bivariate legend: hovering a cell focuses that class on the map
+{
+  const { ctx, page, errors } = await open("chart.html?type=bivariate");
+  await page.waitForTimeout(500);
+  const cells = await page.$$(".slm-legend [data-legend-key]");
+  const frames = () => page.evaluate(() => Number(document.querySelector("canvas.slm-layers").dataset.frames));
+  const before = await frames();
+  if (cells.length) await cells[2].hover();
+  await page.waitForTimeout(300);
+  const after = await frames();
+  ok("bivariate: 9 legend cells, hover repaints the map", cells.length === 9 && after > before, `${cells.length} cells, frames ${before} → ${after}`);
+  ok("bivariate: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
 // 5c. performance: frame rate while panning, hover repaint cost (headless, software rendering)
 async function panFps(path) {
   const { ctx, page, errors } = await open(path);

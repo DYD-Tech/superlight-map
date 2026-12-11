@@ -62,5 +62,18 @@ export const inView = (x: number, y: number, r: number, w: number, h: number) =>
 /** A theme font at another weight and size: fontAt("500 11px system-ui", 600, 13) → "600 13px system-ui". */
 export function fontAt(font: string, weight: number, size: number): string {
   const family = font.replace(/^\s*(\d{3}\s+)?[\d.]+px\s*/, "") || "system-ui, sans-serif";
-  return `${weight} ${size}px ${family}`;
+  // Only multiples of 100 (some canvas backends mis-measure other weights).
+  const w = Math.min(900, Math.max(100, Math.round(weight / 100) * 100));
+  return `${w} ${size}px ${family}`;
+}
+
+/** Rounded rectangle path (arcTo, so it works on every Canvas 2D). Call beginPath first. */
+export function roundedRect(ctx: Canvas2D, x: number, y: number, w: number, h: number, r: number): void {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
 }

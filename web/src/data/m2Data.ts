@@ -141,3 +141,23 @@ export const OUTPUT_PARTS: { key: string; zh: string; en: string }[] = [
   { key: "book", zh: "专著", en: "Book" },
   { key: "dataset", zh: "数据集", en: "Dataset" },
 ];
+
+/**
+ * Second variable for the bivariate demo: illustrative "citations per paper"
+ * by country (invented, like COUNTRY_PAPERS). Same countries as COUNTRY_PAPERS.
+ */
+export const CITES_PER_PAPER: Record<string, number> = {
+  US: 14.2, CN: 8.1, GB: 15.6, DE: 12.9, JP: 9.4, FR: 12.1, CA: 13.0, IT: 11.2, AU: 12.6, IN: 6.3, KR: 9.0, ES: 10.4, NL: 16.8, CH: 17.9,
+  SE: 14.4, BR: 6.8, SG: 15.1, HK: 13.7, MO: 7.2, MT: 6.1, IL: 13.3, BE: 14.0, DK: 16.1, AT: 12.4, FI: 13.1, NO: 13.6, PL: 7.4, PT: 9.8,
+  IE: 12.2, RU: 5.1, TR: 5.6, IR: 5.9, MX: 6.6, AR: 7.0, CL: 8.4, ZA: 9.1, EG: 5.2, NG: 4.4, KE: 7.9, SA: 8.8, NZ: 12.0, TW: 9.6,
+  TH: 6.0, MY: 5.8, ID: 4.9, VN: 6.2, PK: 4.8, GR: 9.3, CZ: 8.0, HU: 8.9,
+};
+
+/** Callouts for the annotation demo: a ScholarNet-style story. Coordinates real, facts are sample text. */
+export const STORY_NOTES: { lat: number; lng: number; title: [string, string]; text: [string, string]; id: string }[] = [
+  { id: "home", lat: 51.754, lng: -1.254, title: ["牛津大学", "University of Oxford"], text: ["本机构：60 篇合作论文的起点", "Home: where 60 joint papers start"] },
+  { id: "mit", lat: 42.36, lng: -71.094, title: ["MIT", "MIT"], text: ["最大合作方，22 篇", "Largest partner, 22 papers"] },
+  { id: "tsinghua", lat: 40.0, lng: 116.326, title: ["清华大学", "Tsinghua University"], text: ["近三年增长最快", "Fastest growing in 3 years"] },
+  { id: "usp", lat: -23.561, lng: -46.731, title: ["圣保罗大学", "University of São Paulo"], text: ["南美第一条引用", "First citation from South America"] },
+  { id: "sydney", lat: -33.889, lng: 151.19, title: ["悉尼大学", "University of Sydney"], text: ["引用 6 次", "Cited 6 times"] },
+];

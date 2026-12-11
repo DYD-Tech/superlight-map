@@ -20,6 +20,15 @@ export type LegendSpec = {
     }
   | { kind: "ramp"; colors: string[]; min: string; max: string }
   | { kind: "size"; items: { label: string; radius: number }[]; color: string; stroke: string }
+  | {
+      /** 3×3 bivariate grid. colors[row * 3 + col]: col = x class (low → high), row = y class (low → high). */
+      kind: "matrix";
+      colors: string[];
+      xLabel: string;
+      yLabel: string;
+      /** Layer that reacts to hovering a cell (`Layer.legendHover`). */
+      layerId?: string;
+    }
 );
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
@@ -39,6 +48,11 @@ export function legendHtml(spec: LegendSpec): string {
         ? `<li><span class="slm-legend__swatch slm-legend__swatch--square slm-legend__swatch--nodata" style="--c:${esc(spec.nodata.color)};--h:${esc(spec.nodata.hatch)}"></span>${esc(spec.nodata.label)}</li>`
         : ""
     }</ul>${spec.dots ? `<p class="slm-legend__note">● ${esc(spec.dots)}</p>` : ""}`;
+  } else if (spec.kind === "matrix") {
+    const cells = [2, 1, 0]
+      .flatMap((row) => [0, 1, 2].map((col) => `<span class="slm-legend__cell" data-legend-key="${col}:${row}"${spec.layerId ? ` data-legend-layer="${esc(spec.layerId)}"` : ""} style="--c:${esc(spec.colors[row * 3 + col])}" title="${col + 1}-${row + 1}"></span>`))
+      .join("");
+    body = `<div class="slm-legend__matrix"><span class="slm-legend__ylab">↑ ${esc(spec.yLabel)}</span><div class="slm-legend__cells">${cells}</div><span class="slm-legend__xlab">${esc(spec.xLabel)} →</span></div>`;
   } else if (spec.kind === "ramp") {
     body = `<div class="slm-legend__ramp" style="background:linear-gradient(90deg,${spec.colors.map(esc).join(",")})"></div><div class="slm-legend__ends"><span>${esc(spec.min)}</span><span>${esc(spec.max)}</span></div>`;
   } else {
@@ -116,6 +130,9 @@ function measure(ctx: Canvas2D, spec: LegendSpec, lineH: number): { width: numbe
       w = Math.max(w, 14 + ctx.measureText(spec.dots).width);
       h += lineH;
     }
+  } else if (spec.kind === "matrix") {
+    w = Math.max(w, 16 + 3 * 15 + 6, ctx.measureText(`${spec.xLabel} →`).width + 16, ctx.measureText(`↑ ${spec.yLabel}`).width);
+    h += lineH + 3 * 15 + lineH;
   } else if (spec.kind === "ramp") {
     w = Math.max(w, 140);
     h += 10 + lineH;
@@ -178,6 +195,19 @@ function paint(ctx: Canvas2D, spec: LegendSpec, base: ThemeBase, x: number, y: n
       ctx.fillText(`● ${spec.dots}`, x, cy + lineH / 2);
       cy += lineH;
     }
+  } else if (spec.kind === "matrix") {
+    ctx.fillStyle = base.inkMuted;
+    ctx.fillText(`↑ ${spec.yLabel}`, x, cy + lineH / 2);
+    cy += lineH;
+    for (let row = 0; row < 3; row++)
+      for (let col = 0; col < 3; col++) {
+        ctx.fillStyle = spec.colors[row * 3 + col];
+        ctx.fillRect(x + 16 + col * 15, cy + (2 - row) * 15, 14, 14);
+      }
+    cy += 3 * 15;
+    ctx.fillStyle = base.inkMuted;
+    ctx.fillText(`${spec.xLabel} →`, x + 16, cy + lineH / 2);
+    cy += lineH;
   } else if (spec.kind === "ramp") {
     const grad = ctx.createLinearGradient(x, 0, x + 140, 0);
     spec.colors.forEach((c, i) => grad.addColorStop(i / Math.max(1, spec.colors.length - 1), c));

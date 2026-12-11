@@ -1,6 +1,7 @@
 /** Demo layers of the M2 chart types (library imports live here, not in the API notes). */
-import { ChartMarkerLayer, ClusterLayer, HeatmapLayer, HexbinLayer, PulseLayer, type Layer } from "superlight-map";
-import { LIVE_EVENTS, OUTPUT_MIX, OUTPUT_PARTS, samplePoints } from "../../data/m2Data";
+import { BivariateLayer, CalloutsLayer, ChartMarkerLayer, ClusterLayer, DorlingLayer, HeatmapLayer, HexbinLayer, MarkersLayer, PulseLayer, TileGridLayer, type Layer } from "superlight-map";
+import { COUNTRY_PAPERS, INSTITUTIONS } from "../../data/demoData";
+import { CITES_PER_PAPER, LIVE_EVENTS, OUTPUT_MIX, OUTPUT_PARTS, STORY_NOTES, samplePoints } from "../../data/m2Data";
 import type { DemoState } from "../apiKit";
 
 type Lang = "zh" | "en";
@@ -53,6 +54,36 @@ export function m2DemoLayers(id: string, s: DemoState, lang: Lang): Layer[] {
           unit: L("篇", ""),
         }),
       ];
+    case "bivariate":
+      return [
+        new BivariateLayer({
+          id: "bivariate",
+          data: COUNTRY_PAPERS.map(([code, a]) => ({ code, a, b: CITES_PER_PAPER[code] })),
+          scheme: (s.scheme as "teal-magenta") ?? "teal-magenta",
+          labels: [L("合作论文", "Papers"), L("篇均引用", "Cites / paper")],
+          units: [L("篇", ""), ""],
+          focus: s.focus && s.focus !== "none" ? String(s.focus) : null,
+          title: L("论文与影响力", "Output and impact"),
+        }),
+      ];
+    case "dorling":
+      return [new DorlingLayer({ id: "dorling", data: COUNTRY_PAPERS.map(([code, value]) => ({ code, value })), maxRadius: Number(s.maxRadius ?? 34), scheme: String(s.scheme ?? "aurora"), classes: Number(s.classes ?? 5), title: L("合作论文数", "Co-authored papers"), unit: L("篇", "") })];
+    case "tile-grid":
+      return [new TileGridLayer({ id: "tile-grid", data: COUNTRY_PAPERS.map(([code, value]) => ({ code, value })), cell: Number(s.cell ?? 6), scheme: String(s.scheme ?? "violet"), classes: Number(s.classes ?? 5), title: L("合作论文数", "Co-authored papers"), unit: L("篇", "") })];
+    case "callouts": {
+      const inst = INSTITUTIONS.map(([name, lat, lng]) => ({ name, lat, lng }));
+      const shown = STORY_NOTES.slice(0, Number(s.step ?? STORY_NOTES.length)).map((n) => n.id);
+      return [
+        ...(s.withData !== false ? [new MarkersLayer({ id: "markers", data: inst, labels: false, radius: 3.5 })] : []),
+        new CalloutsLayer({
+          id: "callouts",
+          data: STORY_NOTES.map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, title: lang === "zh" ? n.title[0] : n.title[1], text: lang === "zh" ? n.text[0] : n.text[1] })),
+          style: (s.style as "box") ?? "box",
+          visible: shown,
+          ...(s.withData !== false ? { avoid: inst } : {}),
+        }),
+      ];
+    }
   }
   return [];
 }
@@ -62,4 +93,6 @@ export const M2_THUMB_STATE: Record<string, DemoState> = {
   "chart-marker": { labels: false, maxRadius: 20 },
   pulse: { labels: false },
   cluster: { cellSize: 56 },
+  dorling: { maxRadius: 26 },
+  callouts: { step: 3 },
 };
