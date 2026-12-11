@@ -5,6 +5,7 @@ import { FLIGHT, PAPER_FLOWS, RESEARCHER_MOVES, ROUTES, TRIP, CITES_PER_PAPER, L
 import type { DemoState } from "../apiKit";
 import { b4Layers, B4_THUMB_STATE } from "./demos4";
 import { b5Layers } from "./demos5";
+import { m3DemoLayers, M3_THUMB_STATE } from "../m3/demos";
 
 type Lang = "zh" | "en";
 
@@ -115,7 +116,7 @@ export function m2DemoLayers(id: string, s: DemoState, lang: Lang): Layer[] {
     case "track":
       return [new TrackLayer({ id, data: FLIGHT.map(([lat, lng, t]) => ({ lat, lng, t })), duration: Number(s.duration ?? 8), tail: Number(s.tail ?? 0.25), progress: typeof s.progress === "number" ? s.progress : null, formatTime: (t) => `+${t.toFixed(1)} h`, title: L("科考航线", "Research flight") })];
   }
-  return b4Layers(id, s, lang) ?? b5Layers(id, s, lang) ?? [];
+  return b4Layers(id, s, lang) ?? b5Layers(id, s, lang) ?? m3DemoLayers(id, s, lang) ?? [];
 }
 
 /** Quieter thumbnail state per type. */
@@ -129,4 +130,5 @@ export const M2_THUMB_STATE: Record<string, DemoState> = {
   "od-flows": { top: 8 },
   migration: { top: 8 },
   ...B4_THUMB_STATE,
+  ...M3_THUMB_STATE,
 };

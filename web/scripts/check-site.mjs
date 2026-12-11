@@ -13,6 +13,7 @@ const { chromium } = require("playwright-core");
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "../dist");
 const N_AVAILABLE = JSON.parse(readFileSync(join(DIST, "catalog.json"), "utf8")).charts.filter((c) => c.status === "available").length;
 const N_PLANNED = 42 - N_AVAILABLE;
+const FIRST_PLANNED = JSON.parse(readFileSync(join(DIST, "catalog.json"), "utf8")).charts.find((c) => c.status === "planned")?.id ?? null;
 const PREFIX = "/superlight-map/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".txt": "text/plain; charset=utf-8" };
 const server = createServer((req, res) => {
@@ -152,7 +153,7 @@ const offsite = (rs) => rs.filter(([, u]) => !u.startsWith("http://127.0.0.1") &
   await ctx.close();
 }
 for (const [path, check] of [
-  ["chart.html?type=contour", async (p) => (await p.$("[data-map]")) === null && (await p.textContent(".c-planned")).includes("规划中")],
+  ...(FIRST_PLANNED ? [[`chart.html?type=${FIRST_PLANNED}`, async (p) => (await p.$("[data-map]")) === null && (await p.textContent(".c-planned")).includes("规划中")]] : []),
   ["family.html", async (p) => (await p.$$(".f-tile")).length === 11],
   ["family.html?id=points", async (p) => (await p.$$(".h-card")).length >= 5 && (await p.textContent("h1")).includes("点")],
   ["family.html?id=areas&lang=en", async (p) => (await p.textContent("h1")).includes("Areas")],

@@ -86,9 +86,10 @@ describe("AI-ready examples, catalog.json and llms.txt", () => {
     expect(choro.data?.fields.map((f) => f.name)).toEqual(["code", "value"]);
     expect(choro.options?.some((o) => o.name === "subdivisions")).toBe(true);
     expect(choro.page).toBe("/superlight-map/chart.html?type=choropleth");
-    const heat = cat.charts.find((c) => c.id === "contour")!;
-    expect(heat.status).toBe("planned");
-    expect("example" in heat).toBe(false);
+    const contour = cat.charts.find((c) => c.id === "contour")!;
+    expect(contour.status).toBe("available");
+    expect(contour.example?.code).toContain("ContourLayer");
+    for (const c of cat.charts.filter((x) => x.status === "planned")) expect("example" in c, c.id).toBe(false);
     expect(JSON.parse(JSON.stringify(cat)).charts).toHaveLength(42);
     const txt = buildLlmsTxt("/superlight-map/", VERSION);
     expect(txt).toContain(`## Available (${AVAILABLE.length})`);
@@ -193,11 +194,18 @@ describe("chart pages", () => {
   });
 
   it("shows only the spec for a planned type, with no demo", () => {
-    const page = mount("?type=contour");
-    expect(page.map).toBeNull();
-    expect(root.querySelector("[data-map]")).toBeNull();
-    expect(root.querySelector(".c-planned__badge")?.textContent).toContain("规划中");
-    expect(root.querySelector(".c-spec")?.textContent).toContain("marching squares");
+    // Every type may be available by now: register a temporary planned entry to keep this path tested.
+    const fake = { ...CHARTS.find((c) => c.id === "contour")!, id: "test-planned", status: "planned" as const, engines: [], design: "规格页：marching squares" };
+    CHARTS.push(fake);
+    try {
+      const page = mount("?type=test-planned");
+      expect(page.map).toBeNull();
+      expect(root.querySelector("[data-map]")).toBeNull();
+      expect(root.querySelector(".c-planned__badge")?.textContent).toContain("规划中");
+      expect(root.querySelector(".c-spec")?.textContent).toContain("marching squares");
+    } finally {
+      CHARTS.splice(CHARTS.indexOf(fake), 1);
+    }
   });
 
   it("falls back to the choropleth for unknown ids and speaks English", () => {

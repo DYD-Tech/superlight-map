@@ -12,7 +12,7 @@ export { LabelsLayer, type LabelsOptions, type LabelDatum } from "./layers/label
 export { FlowsLayer, type FlowsOptions } from "./layers/flows";
 export { ClusterLayer, type ClusterOptions, type ClusterDatum, type ClusterBin } from "./layers/cluster";
 export { PulseLayer, type PulseOptions, type PulseDatum } from "./layers/pulse";
-export { HeatmapLayer, type HeatmapOptions, type HeatDatum } from "./layers/heatmap";
+export { HeatmapLayer, kernelDensity, type HeatmapOptions, type HeatDatum, type DensityGrid } from "./layers/heatmap";
 export { HexbinLayer, type HexbinOptions, type BinDatum, type Bin } from "./layers/hexbin";
 export { ChartMarkerLayer, type ChartMarkerOptions, type ChartMarkerDatum } from "./layers/chartMarker";
 export { BivariateLayer, bivariateColors, type BivariateOptions, type BivariateDatum } from "./layers/bivariate";
@@ -28,6 +28,11 @@ export { resolvePlace, type Place } from "./layers/routeShared";
 export { GraphLayer, detectCommunities, type GraphOptions, type GraphNode, type GraphEdge } from "./layers/graph";
 export { TimeStripLayer, type TimeStripOptions } from "./layers/timeStrip";
 export { AnimatedChangeLayer, type AnimatedChangeOptions, type ChangeState, type ChangeDatum } from "./layers/animatedChange";
+// M3: P2 chart types
+export { ContourLayer, marchingSquares, type ContourOptions, type ContourLine } from "./layers/contour";
+export { DotDensityLayer, dotsInCountry, type DotDensityOptions, type DotDensityDatum } from "./layers/dotDensity";
+export { VoronoiLayer, voronoiCells, type VoronoiOptions, type VoronoiDatum, type Cell } from "./layers/voronoi";
+export { IsochroneLayer, type IsochroneOptions, type IsochroneDatum } from "./layers/isochrone";
 // Time, small multiples and linked views
 export { Timeline, filterByTime, countByTime, type TimelineOptions } from "./core/timeline";
 export { TimelineControl, type TimelineControlOptions } from "./map/TimelineControl";

@@ -25,6 +25,7 @@ import {
   type DemoState,
 } from "./apiKit";
 import { API_M2, EXAMPLES_M2 } from "./m2";
+import { API_M3, EXAMPLES_M3 } from "./m3";
 
 export * from "./apiKit";
 
@@ -313,7 +314,7 @@ const P0_API: Record<string, ChartApi> = {
   },
 };
 
-export const CHART_API: Record<string, ChartApi> = { ...P0_API, ...API_M2 };
+export const CHART_API: Record<string, ChartApi> = { ...P0_API, ...API_M2, ...API_M3 };
 
 export function defaultState(id: string): DemoState {
   const api = CHART_API[id];
@@ -328,6 +329,7 @@ export function exampleCode(id: string, state: DemoState = defaultState(id)): st
   const api = CHART_API[id];
   if (!api) return "";
   if (EXAMPLES_M2[id]) return EXAMPLES_M2[id](s, api);
+  if (EXAMPLES_M3[id]) return EXAMPLES_M3[id](s, api);
   switch (id) {
     case "choropleth":
       return `${HEADER(["ChoroplethLayer"])}

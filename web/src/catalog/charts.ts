@@ -276,8 +276,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "high",
     "priority": "P2",
     "milestone": "M4",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "choropleth",
@@ -379,8 +379,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P2",
     "milestone": "M4",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "flows",
@@ -825,8 +825,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P2",
     "milestone": "M4",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "isochrone",
@@ -845,8 +845,8 @@ export const CHARTS: ChartEntry[] = [
     "difficulty": "medium",
     "priority": "P2",
     "milestone": "M4",
-    "status": "planned",
-    "engines": []
+    "status": "available",
+    "engines": ["leaflet", "still"]
   },
   {
     "id": "vector-field",

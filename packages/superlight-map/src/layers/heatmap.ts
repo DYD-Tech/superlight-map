@@ -42,7 +42,7 @@ export interface HeatmapOptions {
  */
 export class HeatmapLayer extends BaseLayer<HeatmapOptions> {
   readonly type = "heatmap";
-  private grid: { w: number; h: number; cell: number; v: Float32Array; max: number } | null = null;
+  private grid: DensityGrid | null = null;
   private lang: Lang = "zh";
 
   constructor(options: HeatmapOptions) {
@@ -50,40 +50,9 @@ export class HeatmapLayer extends BaseLayer<HeatmapOptions> {
   }
 
   /** Density grid for a frame (relative values 0–1 via `max`). */
-  density(project: (lat: number, lng: number) => Point, width: number, height: number): { w: number; h: number; cell: number; v: Float32Array; max: number } {
+  density(project: (lat: number, lng: number) => Point, width: number, height: number): DensityGrid {
     const o = this.options;
-    const cell = Math.max(1, o.cell ?? 3);
-    const w = Math.ceil(width / cell) + 1;
-    const h = Math.ceil(height / cell) + 1;
-    const v = new Float32Array(w * h);
-    const radius = Math.max(4, o.radius ?? 26);
-    const rc = Math.ceil(radius / cell);
-    const sigma2 = 2 * (radius / 2 / cell) ** 2;
-    const kernel = new Float32Array((2 * rc + 1) ** 2);
-    for (let dy = -rc; dy <= rc; dy++) for (let dx = -rc; dx <= rc; dx++) kernel[(dy + rc) * (2 * rc + 1) + dx + rc] = Math.exp(-(dx * dx + dy * dy) / sigma2);
-    for (const d of o.data) {
-      if (!Number.isFinite(d.lat) || !Number.isFinite(d.lng)) continue;
-      const p = project(d.lat, d.lng);
-      const gx = Math.round(p.x / cell);
-      const gy = Math.round(p.y / cell);
-      if (gx < -rc || gy < -rc || gx > w + rc || gy > h + rc) continue;
-      const wt = d.weight ?? 1;
-      if (!(wt > 0)) continue;
-      for (let dy = -rc; dy <= rc; dy++) {
-        const y = gy + dy;
-        if (y < 0 || y >= h) continue;
-        const row = y * w;
-        const krow = (dy + rc) * (2 * rc + 1) + rc;
-        for (let dx = -rc; dx <= rc; dx++) {
-          const x = gx + dx;
-          if (x < 0 || x >= w) continue;
-          v[row + x] += wt * kernel[krow + dx];
-        }
-      }
-    }
-    let max = 0;
-    for (let i = 0; i < v.length; i++) if (v[i] > max) max = v[i];
-    return { w, h, cell, v, max: o.maxDensity ?? max };
+    return kernelDensity(o.data, project, width, height, { radius: o.radius, cell: o.cell, maxDensity: o.maxDensity });
   }
 
   private schemeId(light: boolean): string {
@@ -202,4 +171,55 @@ export class HeatmapLayer extends BaseLayer<HeatmapOptions> {
       note: lang === "zh" ? `核半径 ${this.options.radius ?? 26} 像素` : `Kernel radius ${this.options.radius ?? 26} px`,
     };
   }
+}
+
+export interface DensityGrid {
+  w: number;
+  h: number;
+  /** Grid cell in px; node (i, j) sits at (i·cell, j·cell). */
+  cell: number;
+  v: Float32Array;
+  max: number;
+}
+
+/** Gaussian kernel density of points on a screen grid (shared by the heatmap and contour layers). */
+export function kernelDensity(
+  data: readonly { lat: number; lng: number; weight?: number }[],
+  project: (lat: number, lng: number) => Point,
+  width: number,
+  height: number,
+  opts: { radius?: number; cell?: number; maxDensity?: number } = {},
+): DensityGrid {
+  const cell = Math.max(1, opts.cell ?? 3);
+  const w = Math.ceil(width / cell) + 1;
+  const h = Math.ceil(height / cell) + 1;
+  const v = new Float32Array(w * h);
+  const radius = Math.max(4, opts.radius ?? 26);
+  const rc = Math.ceil(radius / cell);
+  const sigma2 = 2 * (radius / 2 / cell) ** 2;
+  const kernel = new Float32Array((2 * rc + 1) ** 2);
+  for (let dy = -rc; dy <= rc; dy++) for (let dx = -rc; dx <= rc; dx++) kernel[(dy + rc) * (2 * rc + 1) + dx + rc] = Math.exp(-(dx * dx + dy * dy) / sigma2);
+  for (const d of data) {
+    if (!Number.isFinite(d.lat) || !Number.isFinite(d.lng)) continue;
+    const p = project(d.lat, d.lng);
+    const gx = Math.round(p.x / cell);
+    const gy = Math.round(p.y / cell);
+    if (gx < -rc || gy < -rc || gx > w + rc || gy > h + rc) continue;
+    const wt = d.weight ?? 1;
+    if (!(wt > 0)) continue;
+    for (let dy = -rc; dy <= rc; dy++) {
+      const y = gy + dy;
+      if (y < 0 || y >= h) continue;
+      const row = y * w;
+      const krow = (dy + rc) * (2 * rc + 1) + rc;
+      for (let dx = -rc; dx <= rc; dx++) {
+        const x = gx + dx;
+        if (x < 0 || x >= w) continue;
+        v[row + x] += wt * kernel[krow + dx];
+      }
+    }
+  }
+  let max = 0;
+  for (let i = 0; i < v.length; i++) if (v[i] > max) max = v[i];
+  return { w, h, cell, v, max: opts.maxDensity ?? max };
 }
