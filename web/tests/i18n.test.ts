@@ -75,7 +75,7 @@ describe("language picker", () => {
     expect(location.search).toContain("family=flows");
     expect(location.search).toContain("theme=paper");
     expect(location.search).toContain("lang=en");
-    expect(root.querySelector("h1")?.textContent).toMatch(/^Everything on a world map/);
+    expect(root.querySelector("h1")?.textContent).toMatch(/^Lightweight, offline map visualization/);
     expect(root.querySelector('.h-chip[data-family="flows"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 

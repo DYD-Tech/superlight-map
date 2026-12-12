@@ -57,7 +57,7 @@ const offsite = (rs) => rs.filter(([, u]) => !u.startsWith("http://127.0.0.1") &
 {
   const { ctx, page, errors, responses } = await open("");
   await page.waitForTimeout(800);
-  ok("home: title", (await page.textContent("h1")) === "世界地图上的一切，都值得好好画");
+  ok("home: title", (await page.textContent("h1")) === "轻盈、离线、开箱即用的地图可视化");
   await page.screenshot({ path: `${SHOTS}/01-home-hero.png` });
   // scroll through gallery to trigger lazy thumbnails
   for (let y = 0; y < 4000; y += 500) { await page.mouse.wheel(0, 500); await page.waitForTimeout(60); }
@@ -165,7 +165,7 @@ for (const [path, check] of [
   ["chart.html?type=labels", async (p) => (await p.$$("canvas.slm-layers")).length >= 1],
   ["chart.html?type=legend", async (p) => (await p.$$(".slm-legend")).length >= 1],
   ["chart.html?type=tooltip", async (p) => (await p.$$("canvas.slm-layers")).length >= 1],
-  ["?lang=en", async (p) => (await p.textContent("h1")).startsWith("Everything on a world map")],
+  ["?lang=en", async (p) => (await p.textContent("h1")).startsWith("Lightweight, offline map visualization")],
   ["map.html", async (p) => (await p.$$(".leaflet-container")).length === 1 && (await p.$$("canvas")).length >= 1],
   ["map.html?theme=paper", async (p) => (await p.$$(".leaflet-container")).length === 1],
 ]) {
@@ -546,13 +546,13 @@ for (const path of ["chart.html?type=flows", "chart.html?type=choropleth", "char
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(BASE, { waitUntil: "networkidle" });
-  ok("lang: starts in Chinese", (await page.getAttribute("html", "lang")) === "zh-CN" && (await page.textContent("h1")) === "世界地图上的一切，都值得好好画");
+  ok("lang: starts in Chinese", (await page.getAttribute("html", "lang")) === "zh-CN" && (await page.textContent("h1")) === "轻盈、离线、开箱即用的地图可视化");
   ok("lang: menu closed at first", !(await page.isVisible(".s-langpicker__menu")));
   await page.click(".s-langpicker summary");
   ok("lang: menu lists 简体中文 and English", (await page.$$eval(".s-langpicker__menu button", (b) => b.map((x) => x.textContent))).join() === "简体中文,English");
   await page.click('[data-lang-set="en"]');
   await page.waitForTimeout(300);
-  ok("lang: English home", (await page.textContent("h1")).startsWith("Everything on a world map") && (await page.getAttribute("html", "lang")) === "en");
+  ok("lang: English home", (await page.textContent("h1")).startsWith("Lightweight, offline map visualization") && (await page.getAttribute("html", "lang")) === "en");
   ok("lang: English remembered + ?lang=en", (await page.evaluate(() => localStorage.getItem("slm-lang"))) === "en" && page.url().includes("lang=en"));
   ok("lang: English title and description", (await page.title()) === "Superlight Map · Map visualization design library" && (await page.getAttribute('meta[name="description"]', "content")).startsWith("Superlight Map is an offline"));
   await page.screenshot({ path: `${SHOTS}/lang-home-en.png` });

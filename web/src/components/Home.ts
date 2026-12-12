@@ -84,7 +84,7 @@ export function mountHome(root: HTMLElement, lang: Lang, base: string = import.m
       <section class="h-hero">
         <div class="h-hero__copy">
           <p class="h-kicker">${L("地图可视化设计库", "Map visualization design library")}</p>
-          <h1>${lang === "zh" ? '<span class="h-nb">世界地图上的一切，</span><span class="h-nb">都值得好好画</span>' : "Everything on a world map deserves to be drawn well"}</h1>
+          <h1>${lang === "zh" ? '<span class="h-nb">轻盈、离线、</span><span class="h-nb">开箱即用的地图可视化</span>' : "Lightweight, offline map visualization"}</h1>
           <p class="h-lede">${L(
             `${CHARTS.length} 种地图图型，同一套设计语言。配色、图例、动效和无障碍都已调好，完全离线运行，不请求任何在线瓦片。挑一张合适的图，复制代码，直接用。`,
             `${CHARTS.length} map chart types, one design language. Colour, legends, motion and accessibility are already tuned, everything runs offline and no online tiles are requested. Pick a chart, copy the code, ship it.`,

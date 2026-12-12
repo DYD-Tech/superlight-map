@@ -142,7 +142,7 @@ describe("homepage", () => {
 
   it("renders hero copy A, family navigation and a card per chart type", () => {
     const home = mount();
-    expect(root.querySelector("h1")?.textContent).toBe("世界地图上的一切，都值得好好画");
+    expect(root.querySelector("h1")?.textContent).toBe("轻盈、离线、开箱即用的地图可视化");
     expect(root.querySelector(".h-facts")?.textContent).toContain(`${AVAILABLE.length} 种图型可用`);
     expect(root.querySelectorAll(".h-chip")).toHaveLength(12);
     expect(root.querySelectorAll(".h-card")).toHaveLength(42);
@@ -180,7 +180,7 @@ describe("homepage", () => {
 
   it("switches to English and keeps ?lang=en on links", () => {
     const home = mount("en");
-    expect(root.querySelector("h1")?.textContent).toBe("Everything on a world map deserves to be drawn well");
+    expect(root.querySelector("h1")?.textContent).toBe("Lightweight, offline map visualization");
     expect(root.querySelector<HTMLAnchorElement>('.h-card[data-chart="markers"] a')!.getAttribute("href")).toBe("/superlight-map/chart.html?type=markers&lang=en");
     expect(withLang("/x/#use", "en")).toBe("/x/?lang=en#use");
     expect(withLang("/x/?a=1", "en")).toBe("/x/?a=1&lang=en");
