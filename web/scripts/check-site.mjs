@@ -70,11 +70,12 @@ const offsite = (rs) => rs.filter(([, u]) => !u.startsWith("http://127.0.0.1") &
   const nonblank = await page.$eval('canvas[data-thumb="choropleth"]', (c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 120) n++; return n; });
   ok("home: choropleth thumbnail has content", nonblank > 1000, `${nonblank} bright px`);
   // filters
-  await page.click('[data-filter="status"] button[data-value="available"]');
+  // The status segment is hidden while every chart is available; drive the same filter through the page handle.
+  await page.evaluate(() => window.superlightHome.setFilters({ status: "available" }));
   const vis = () => page.$$eval(".h-card", (cs) => cs.filter((c) => !c.hidden).map((c) => c.dataset.chart));
   ok(`home: status filter → ${N_AVAILABLE}`, (await vis()).length === N_AVAILABLE);
   ok("home: filter in URL", page.url().includes("status=available"));
-  await page.click('[data-filter="status"] button[data-value="all"]');
+  await page.evaluate(() => window.superlightHome.setFilters({ status: "all" }));
   await page.click('.h-chip[data-family="flows"]');
   ok("home: family chip flows → 5", (await vis()).length === 5, (await vis()).join(","));
   await page.click('.h-chip[data-family="all"]');
@@ -526,14 +527,65 @@ for (const path of ["chart.html?type=flows", "chart.html?type=choropleth", "char
   ok(`perf ${path}: hover repaint p95 ≤ 16 ms`, h.repaints > 0 && h.p95 <= 16, `${h.repaints} repaints, median ${h.median.toFixed(2)} ms, p95 ${h.p95.toFixed(2)} ms`);
 }
 
+// 5b. language picker: dydlab.com's globe icon, zh ↔ en, remembered, on every page
+{
+  const ICON = { viewBox: "0 0 24 24", stroke: "currentColor", strokeWidth: "1.7", circle: "9", paths: ["M3.2 9.4h17.6M3.2 14.6h17.6", "M12 3c2.5 2.5 3.7 5.5 3.7 9s-1.2 6.5-3.7 9c-2.5-2.5-3.7-5.5-3.7-9s1.2-6.5 3.7-9Z"] };
+  const iconOf = (page) => page.$eval(".s-langpicker summary svg", (s) => ({ viewBox: s.getAttribute("viewBox"), stroke: s.getAttribute("stroke"), strokeWidth: s.getAttribute("stroke-width"), circle: s.querySelector("circle")?.getAttribute("r"), paths: [...s.querySelectorAll("path")].map((p) => p.getAttribute("d")), w: s.getBoundingClientRect().width }));
+  const pages = ["", "family.html", "family.html?id=flows", "chart.html?type=markers", "chart.html?type=proportional&theme=paper", "cookbook.html", "roadmap.html", "map.html"];
+  for (const path of pages) {
+    const { ctx, page, errors } = await open(path);
+    const ic = await iconOf(page);
+    ok(`lang picker ${path || "home"}: dydlab globe icon`, JSON.stringify({ ...ic, w: 0 }) === JSON.stringify({ ...ICON, w: 0 }), JSON.stringify(ic));
+    ok(`lang picker ${path || "home"}: 20 px icon, labelled`, ic.w === 20 && (await page.getAttribute(".s-langpicker summary", "aria-label")) === "选择语言" && (await page.getAttribute(".s-langpicker summary", "title")) === "选择语言");
+    ok(`lang picker ${path || "home"}: no errors`, errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  }
+  // Click through: open the menu, pick English, it sticks across pages and reloads, then back to Chinese.
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  ok("lang: starts in Chinese", (await page.getAttribute("html", "lang")) === "zh-CN" && (await page.textContent("h1")) === "世界地图上的一切，都值得好好画");
+  ok("lang: menu closed at first", !(await page.isVisible(".s-langpicker__menu")));
+  await page.click(".s-langpicker summary");
+  ok("lang: menu lists 简体中文 and English", (await page.$$eval(".s-langpicker__menu button", (b) => b.map((x) => x.textContent))).join() === "简体中文,English");
+  await page.click('[data-lang-set="en"]');
+  await page.waitForTimeout(300);
+  ok("lang: English home", (await page.textContent("h1")).startsWith("Everything on a world map") && (await page.getAttribute("html", "lang")) === "en");
+  ok("lang: English remembered + ?lang=en", (await page.evaluate(() => localStorage.getItem("slm-lang"))) === "en" && page.url().includes("lang=en"));
+  ok("lang: English title and description", (await page.title()) === "Superlight Map · Map visualization design library" && (await page.getAttribute('meta[name="description"]', "content")).startsWith("Superlight Map is an offline"));
+  await page.screenshot({ path: `${SHOTS}/lang-home-en.png` });
+  await page.click('.s-nav a[href*="roadmap.html"]');
+  await page.waitForLoadState("networkidle");
+  ok("lang: link keeps English", (await page.textContent("h1")) === "Roadmap" && (await page.getAttribute("html", "lang")) === "en");
+  const second = await ctx.newPage();
+  await second.goto(BASE + "family.html", { waitUntil: "networkidle" });
+  ok("lang: new tab without ?lang uses the saved English", (await second.textContent("h1")) === "Chart families");
+  await second.keyboard.press("Tab");
+  await second.focus(".s-langpicker summary");
+  await second.keyboard.press("Enter");
+  ok("lang: keyboard opens the menu, Escape closes it", (await second.isVisible(".s-langpicker__menu")) && (await second.keyboard.press("Escape"), !(await second.isVisible(".s-langpicker__menu"))));
+  await second.click(".s-langpicker summary");
+  await second.click('[data-lang-set="zh"]');
+  await second.waitForTimeout(200);
+  ok("lang: back to Chinese", (await second.textContent("h1")).includes("图型族") && !second.url().includes("lang=") && (await second.evaluate(() => localStorage.getItem("slm-lang"))) === "zh");
+  // The workbench follows the saved language.
+  await second.goto(BASE + "map.html?lang=en", { waitUntil: "networkidle" });
+  ok("lang: workbench in English", (await second.textContent(".slm-panel__head p")).startsWith("Flow workbench") && (await second.textContent(".slm-group legend")) === "Basemap");
+  ok("lang: no errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
 // 6. narrow viewport
 {
-  for (const path of ["", "chart.html?type=choropleth", "chart.html?type=heatmap", "map.html"]) {
+  for (const path of ["", "chart.html?type=choropleth", "chart.html?type=heatmap", "map.html", "family.html", "cookbook.html", "roadmap.html", "?lang=en", "roadmap.html?lang=en"]) {
   const { ctx, page, errors } = await open(path, { width: 390, height: 844 });
   await page.waitForTimeout(300);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`mobile 390 ${path}: no horizontal overflow`, overflow <= 1, `${overflow}px`);
   ok(`mobile ${path}: no errors`, errors.length === 0, errors.join(" | "));
+  if (path !== "map.html") ok(`mobile ${path || "home"}: language picker inside the viewport`, await page.$eval(".s-langpicker summary", (s) => { const r = s.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width >= 32; }));
   await ctx.close();
   }
 }

@@ -118,3 +118,25 @@ export function designHref(design: Pick<Design, "theme" | "line" | "palette">, b
   const query = new URLSearchParams({ theme: design.theme, line: design.line, palette: design.palette });
   return `${base}map.html?${query.toString()}`;
 }
+
+/** English card text for each design: [name, one line]. */
+export const DESIGN_EN: Record<string, [string, string]> = {
+  "pulse-hologram": ["Pulse · Hologram", "Glowing arcs with light travelling from the hub to each institution. The only animated line style in the library."],
+  "cartographic-nightfall": ["Cartographic · Nightfall", "Classic flow-map rules: width shows papers, citations carry arrowheads, crossings are cased apart."],
+  "needle-hologram": ["Needle · Hologram", "No arrowheads: citations taper from thick and bright to a fine point; collaborations are spindles pointed at both ends."],
+  "bundle-nightfall": ["Bundle · Nightfall", "Nearby institutions merge into trunk lines, collaboration and citation run in separate lanes, and the thickest trunks carry paper counts."],
+  "circuit-hologram": ["Circuit · Hologram", "Lines turn only at 0°, 45° and 90°, and parallel routes join into a bus, like a circuit board or a metro map."],
+  "survey-nightfall": ["Survey · Nightfall", "True great-circle routes as fine lines; the strongest links are labelled with papers and geodesic distance."],
+  "tube-hologram": ["Tube · Hologram", "Solid pipes with a shadow, a dark edge and a highlight; strong links sit on top of weak ones."],
+  "pulse-nightfall": ["Pulse · Nightfall", "The same animated style on a neutral charcoal basemap, where warm and cool colours contrast harder."],
+  "cartographic-hologram": ["Cartographic · Hologram", "The cartographic style in electric blue and ice white, with arrowheads pointing at the cited institution."],
+  "needle-nightfall": ["Needle · Nightfall", "Needles in ice white and teal: one hue family, so only light and dark separate collaboration from citation."],
+  "tube-nightfall": ["Tube · Nightfall", "Pipes on a charcoal basemap, where deep-sea blue and teal read in clearer layers."],
+  "survey-hologram": ["Survey · Hologram", "Fine lines and labels over the hologram graticule, like a surveyor's working sheet."],
+};
+
+/** A design's name and one-liner in the page language. */
+export function designText(design: Design, lang: "zh" | "en"): { name: string; description: string } {
+  const en = DESIGN_EN[design.id];
+  return lang === "en" && en ? { name: en[0], description: en[1] } : { name: design.name, description: design.description };
+}

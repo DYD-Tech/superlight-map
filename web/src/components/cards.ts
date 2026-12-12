@@ -45,7 +45,7 @@ export function card(c: ChartEntry, base: string, lang: Lang): string {
           ${available ? `<canvas data-thumb="${c.id}"></canvas>` : `<span class="h-card__glyph">${GLYPH[c.family] ?? "◇"}</span><span class="h-card__ms">${L("规划中", "Planned")} · ${c.milestone}</span>`}
         </div>
         <div class="h-card__body">
-          <h3>${esc(lang === "zh" ? c.name.zh : c.name.en)} <span>${esc(lang === "zh" ? c.name.en : c.name.zh)}</span></h3>
+          <h3>${esc(lang === "zh" ? c.name.zh : c.name.en)}${lang === "zh" ? ` <span>${esc(c.name.en)}</span>` : ""}</h3>
           <p>${esc(lang === "zh" ? c.summary.zh : c.summary.en)}</p>
           <ul class="h-card__meta">
             <li class="h-tag h-tag--${c.status}">${available ? L("可用", "Available") : L("规划中", "Planned")}</li>

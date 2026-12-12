@@ -122,7 +122,8 @@ describe("AI-ready examples, catalog.json and llms.txt", () => {
     expect(JSON.parse(JSON.stringify(cat)).charts).toHaveLength(42);
     const txt = buildLlmsTxt("/superlight-map/", VERSION);
     expect(txt).toContain(`## Available (${AVAILABLE.length})`);
-    expect(txt).toContain(`## Planned (${42 - AVAILABLE.length}, do not call)`);
+    if (AVAILABLE.length < 42) expect(txt).toContain(`## Planned (${42 - AVAILABLE.length}, do not call)`);
+    else expect(txt).not.toContain("## Planned");
     expect(txt).toContain("SVG / PDF export is not available");
   });
 });
@@ -142,7 +143,7 @@ describe("homepage", () => {
   it("renders hero copy A, family navigation and a card per chart type", () => {
     const home = mount();
     expect(root.querySelector("h1")?.textContent).toBe("世界地图上的一切，都值得好好画");
-    expect(root.querySelector(".h-facts")?.textContent).toContain(`${AVAILABLE.length} 种可用`);
+    expect(root.querySelector(".h-facts")?.textContent).toContain(`${AVAILABLE.length} 种图型可用`);
     expect(root.querySelectorAll(".h-chip")).toHaveLength(12);
     expect(root.querySelectorAll(".h-card")).toHaveLength(42);
     expect(root.querySelectorAll(".h-card--planned canvas")).toHaveLength(0);
@@ -227,7 +228,7 @@ describe("chart pages", () => {
 
   it("shows only the spec for a planned type, with no demo", async () => {
     // Every type may be available by now: register a temporary planned entry to keep this path tested.
-    const fake = { ...CHARTS.find((c) => c.id === "contour")!, id: "test-planned", status: "planned" as const, engines: [], design: "规格页：marching squares" };
+    const fake = { ...CHARTS.find((c) => c.id === "contour")!, id: "test-planned", status: "planned" as const, engines: [], design: "规格页：marching squares", designEn: "Spec page: marching squares" };
     CHARTS.push(fake);
     try {
       const page = mount("?type=test-planned");

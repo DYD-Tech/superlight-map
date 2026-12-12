@@ -1,6 +1,6 @@
 import { CHARTS } from "../catalog/charts";
 import { BACKLOG, DECISIONS, MILESTONES } from "../catalog/roadmap";
-import { esc, tr, withLang, type Lang } from "../i18n";
+import { bilingual, esc, setMeta, tr, withLang, type Lang } from "../i18n";
 import { REPO, bindLangToggle, footerHtml, headerHtml } from "./shell";
 
 export interface RoadmapPage {
@@ -11,9 +11,9 @@ export interface RoadmapPage {
 export function mountRoadmapPage(root: HTMLElement, lang: Lang, base: string = import.meta.env.BASE_URL): RoadmapPage {
   const L = (zh: string, en: string) => tr(lang, zh, en);
   const T = (b: { zh: string; en: string }) => esc(lang === "zh" ? b.zh : b.en);
-  document.title = `${L("路线图", "Roadmap")} · Superlight Map`;
   const total = CHARTS.length;
   const done = CHARTS.filter((c) => c.status === "available").length;
+  setMeta(lang, `${L("路线图", "Roadmap")} · Superlight Map`, L(`Superlight Map 按里程碑交付，不承诺日期。目前 ${done} / ${total} 种图型已可用，附已定的方向与待办。`, `Superlight Map ships by milestone, with no promised dates. ${done} of ${total} chart types are available today, along with the decisions made and the backlog.`));
   const sections = MILESTONES.map((m) => {
     const list = CHARTS.filter((c) => c.milestone === m.id);
     const ok = list.filter((c) => c.status === "available").length;
@@ -29,17 +29,17 @@ export function mountRoadmapPage(root: HTMLElement, lang: Lang, base: string = i
     </section>`;
   }).join("");
   root.innerHTML = `${headerHtml(base, lang, "roadmap")}
-    <main class="c-main">
+    <main id="main" class="c-main">
       <header class="c-head">
-        <h1>${L("路线图", "Roadmap")} <span>${L("Roadmap", "路线图")}</span></h1>
-        <p>${L(`按里程碑交付，不承诺日历日期。现在 ${done} / ${total} 种图型可用；状态由图型注册表生成，和图库一致。`, `Delivered by milestone, without calendar dates. ${done} of ${total} chart types are available; status comes from the chart registry, same as the gallery.`)}</p>
+        <h1>${bilingual(lang, "路线图", "Roadmap")}</h1>
+        <p>${L(`按里程碑交付，不承诺具体日期。目前 ${done} / ${total} 种图型已可用；进度由图型注册表生成，与图库保持一致。`, `Work ships by milestone, with no promised dates. ${done} of ${total} chart types are available today; progress is counted from the chart registry, so it always matches the gallery.`)}</p>
         <div class="r-bar r-bar--total" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="${L("总进度", "Overall")}"><i style="--p:${done / total}"></i></div>
       </header>
       ${sections}
       <section class="r-side">
-        <div><h2>${L("用户决定", "Decisions")}</h2><ul class="r-decisions">${DECISIONS.map((d) => `<li><b>${d.id}</b>${T(d)}</li>`).join("")}</ul></div>
+        <div><h2>${L("已定的方向", "Decisions so far")}</h2><ul class="r-decisions">${DECISIONS.map((d) => `<li><b>${d.id}</b>${T(d)}</li>`).join("")}</ul></div>
         <div><h2>${L("待办（未排期）", "Backlog (unscheduled)")}</h2><ul>${BACKLOG.map((b) => `<li>${T(b)}</li>`).join("")}</ul>
-        <p><a class="s-btn" href="${REPO}/issues" rel="noopener">${L("告诉我们你需要哪种图", "Tell us which chart you need")}</a></p></div>
+        <p><a class="s-btn" href="${REPO}/issues" rel="noopener">${L("告诉我们你还需要哪种图", "Tell us which chart you need next")}</a></p></div>
       </section>
     </main>${footerHtml(lang)}`;
   const page: RoadmapPage = { destroy: () => undefined };

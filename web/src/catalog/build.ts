@@ -17,8 +17,8 @@ export function buildCatalog(base: string, version: string) {
     library: { name: "superlight-map", version, repository: "https://github.com/DYD-Tech/superlight-map", import: 'import { SuperlightMap, ChoroplethLayer } from "superlight-map";' },
     site: { base, chartPage: `${base}chart.html?type={id}`, llms: `${base}llms.txt` },
     notes: {
-      zh: "status 为 available 的图型可以直接用 example.code；planned 只有规格，不要生成调用它的代码。所有示例完整、可单独运行，选项全部写明。",
-      en: "Use example.code for status \"available\". \"planned\" entries are specs only: do not generate code that calls them. Every example is complete and standalone with all options explicit.",
+      zh: "status 为 available 的图型，直接取用 example.code；planned 只有规格，不要生成调用它的代码。所有示例完整、可单独运行，选项全部写明。typicalUse 与 design（中文）、designEn（英文）说明用法和设计规则。",
+      en: "For charts with status \"available\", take example.code as is; \"planned\" entries are specs only, so do not generate code that calls them. Every example is complete and standalone with every option spelled out. typicalUse and design (Chinese) / designEn (English) explain when to use a chart and how it is designed.",
     },
     engines: {
       leaflet: "SuperlightMap: interactive Web Mercator map (pan, zoom, tooltip, legend, PNG export)",
@@ -43,7 +43,10 @@ export function buildCatalog(base: string, version: string) {
         engines: c.engines,
         page: `${base}chart.html?type=${c.id}`,
         dataShape: c.dataShape,
+        dataShapeEn: c.dataShapeEn,
+        typicalUse: { zh: c.example, en: c.exampleEn },
         design: c.design,
+        designEn: c.designEn,
         ...(available
           ? {
               layerClass: api!.layerClass,
@@ -62,7 +65,7 @@ export function buildLlmsTxt(base: string, version: string): string {
   const planned = CHARTS.filter((c) => c.status !== "available");
   return `# Superlight Map ${version}
 
-> Offline map visualization design library (TypeScript, Leaflet + Canvas 2D). Every chart is designed first with consistent themes, colour schemes, legends, tooltips, motion and accessibility. No online tiles.
+> An offline map visualization design library for TypeScript (Leaflet and Canvas 2D). Every chart type is designed first, with shared themes, colour ramps, legends, tooltips, motion and accessibility. No online tiles. The site is in Chinese and English (add ?lang=en to any page).
 
 - Machine-readable catalogue: ${base}catalog.json (every chart type: status, data fields, options, complete example)
 - Chart pages: ${base}chart.html?type={id}
@@ -81,11 +84,11 @@ export function buildLlmsTxt(base: string, version: string): string {
 
 ${available.map((c) => `- ${c.id}: ${c.name.en} / ${c.name.zh}. ${c.summary.en} Class: ${CHART_API[c.id].layerClass}.`).join("\n")}
 
-## Planned (${planned.length}, do not call)
+${planned.length ? `## Planned (${planned.length}, do not call)
 
 ${planned.map((c) => `- ${c.id}: ${c.name.en} / ${c.name.zh} (${c.milestone})`).join("\n")}
 
-## Cookbook (${RECIPES.length} recipes, ${base}cookbook.html)
+` : ""}## Cookbook (${RECIPES.length} recipes, ${base}cookbook.html)
 
 ${RECIPES.map((r) => `- ${r.id}: ${r.title.en}. ${r.problem.en}`).join("\n")}
 

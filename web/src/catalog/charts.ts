@@ -6,6 +6,8 @@
  * llms.txt, the site for the gallery and detail pages.
  */
 
+import { CHART_COPY } from "./copy";
+
 export type FamilyId = "points" | "density" | "areas" | "flows" | "networks" | "routes" | "time" | "3d" | "annotation" | "specials" | "composites";
 export type ChartStatus = "available" | "planned";
 
@@ -22,10 +24,14 @@ export interface ChartEntry {
   summary: { zh: string; en: string };
   /** Typical data shape (informal). */
   dataShape: string;
-  /** Example use (Chinese). */
+  /** Typical data shape in English (same as dataShape when it is language-neutral). */
+  dataShapeEn: string;
+  /** Example use (Chinese / English). The words live in copy.ts. */
   example: string;
-  /** Design rules (Chinese). */
+  exampleEn: string;
+  /** Design rules (Chinese / English). */
   design: string;
+  designEn: string;
   difficulty: "low" | "medium" | "high";
   priority: "P0" | "P1" | "P2";
   milestone: "M1" | "M2" | "M3" | "M4";
@@ -92,7 +98,9 @@ export const FAMILIES: Family[] = [
   }
 ];
 
-export const CHARTS: ChartEntry[] = [
+type RawChart = Omit<ChartEntry, "exampleEn" | "designEn" | "dataShapeEn">;
+
+const RAW_CHARTS: RawChart[] = [
   {
     "id": "markers",
     "family": "points",
@@ -955,6 +963,22 @@ export const CHARTS: ChartEntry[] = [
     "engines": ["leaflet", "still"]
   }
 ];
+
+/** The registry with the editorial copy (copy.ts) applied: summary, typical use, design rules and data shape in both languages. */
+export const CHARTS: ChartEntry[] = RAW_CHARTS.map((c) => {
+  const copy = CHART_COPY[c.id];
+  if (!copy) throw new Error(`charts.ts: no copy for "${c.id}" in copy.ts`);
+  return {
+    ...c,
+    summary: { zh: copy.s[0], en: copy.s[1] },
+    example: copy.x[0],
+    exampleEn: copy.x[1],
+    design: copy.d[0],
+    designEn: copy.d[1],
+    dataShape: copy.data ? copy.data[0] : c.dataShape,
+    dataShapeEn: copy.data ? copy.data[1] : c.dataShape,
+  };
+});
 
 export const chartById = (id: string | null | undefined): ChartEntry | undefined => CHARTS.find((c) => c.id === id);
 export const familyById = (id: string): Family | undefined => FAMILIES.find((f) => f.id === id);

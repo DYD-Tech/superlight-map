@@ -1,9 +1,9 @@
 import "superlight-map/style.css";
 import "./site.css";
 import { mountCookbook } from "./components/Cookbook";
-import { getLang, setLang } from "./i18n";
+import { applyLang, getLang } from "./i18n";
 
 const lang = getLang();
-setLang(lang);
+applyLang(lang);
 const page = mountCookbook(document.getElementById("app")!, lang);
 (window as unknown as { superlightPage: typeof page }).superlightPage = page;

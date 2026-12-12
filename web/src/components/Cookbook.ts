@@ -2,7 +2,7 @@ import { ChoroplethLayer, FlowsLayer, PAPER_THEME, ProportionalLayer, renderStil
 import { chartById } from "../catalog/charts";
 import { RECIPES } from "../catalog/recipes";
 import { COUNTRY_PAPERS, INSTITUTIONS } from "../data/demoData";
-import { esc, tr, withLang, type Lang } from "../i18n";
+import { bilingual, esc, setMeta, tr, withLang, type Lang } from "../i18n";
 import { bindCopy, bindLangToggle, footerHtml, headerHtml } from "./shell";
 
 export interface CookbookPage {
@@ -94,12 +94,12 @@ function preview(id: string, lang: Lang): { theme: string | MapTheme; layers: La
 export function mountCookbook(root: HTMLElement, lang: Lang, base: string = import.meta.env.BASE_URL): CookbookPage {
   const L = (zh: string, en: string) => tr(lang, zh, en);
   const T = (b: { zh: string; en: string }) => esc(lang === "zh" ? b.zh : b.en);
-  document.title = `${L("示例集", "Cookbook")} · Superlight Map`;
+  setMeta(lang, `${L("示例集", "Cookbook")} · Superlight Map`, L(`${RECIPES.length} 个按任务整理的完整示例：学者地图、论文插图、Node 出图、联动列表等。每段代码都能单独运行。`, `${RECIPES.length} complete recipes by task: scholar map, paper figure, Node images, linked list and more. Every snippet runs on its own.`));
   root.innerHTML = `${headerHtml(base, lang, "cookbook")}
-    <main class="c-main">
+    <main id="main" class="c-main">
       <header class="c-head">
-        <h1>${L("示例集", "Cookbook")} <span>${L("Cookbook", "示例集")}</span></h1>
-        <p>${L("按任务组织的完整示例：每段代码都能单独运行，在测试里用严格 TypeScript 编译。预览图由 still 引擎按同样的数据和选项渲染。", "Complete, task-oriented examples: every snippet runs on its own and is compiled with strict TypeScript in the tests. Previews are rendered by the still engine from the same data and options.")}</p>
+        <h1>${bilingual(lang, "示例集", "Cookbook")}</h1>
+        <p>${L("按任务整理的完整示例。每段代码都能单独运行，并在测试里用严格模式的 TypeScript 编译；预览由 still 引擎用同样的数据和选项渲染。", "Complete recipes, organised by task. Every snippet runs on its own and is compiled with strict TypeScript in the test suite; previews come from the still engine, using the same data and options.")}</p>
         <nav class="k-toc" aria-label="${L("目录", "Contents")}">${RECIPES.map((r, i) => `<a href="#${r.id}">${i + 1}. ${T(r.title)}</a>`).join("")}</nav>
       </header>
       ${RECIPES.map(
@@ -113,7 +113,7 @@ export function mountCookbook(root: HTMLElement, lang: Lang, base: string = impo
                 return c ? `<li><a href="${withLang(`${base}chart.html?type=${id}`, lang)}">${esc(lang === "zh" ? c.name.zh : c.name.en)}</a></li>` : "";
               })
               .join("")}</ul>
-            <figure class="k-preview"><canvas data-recipe="${r.id}" aria-hidden="true"></canvas><figcaption>${L("预览（still 引擎）", "Preview (still engine)")}</figcaption></figure>
+            <figure class="k-preview"><canvas data-recipe="${r.id}" aria-hidden="true"></canvas><figcaption>${L("预览（still 引擎渲染）", "Preview (rendered by the still engine)")}</figcaption></figure>
           </div>
           <div class="c-code"><pre><code id="code-${r.id}">${esc(r.code.trim())}</code></pre><button type="button" class="s-copy" data-copy-target="code-${r.id}">${L("复制", "Copy")}</button></div>
         </article>`,

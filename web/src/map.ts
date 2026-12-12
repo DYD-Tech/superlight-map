@@ -1,5 +1,6 @@
 import "superlight-map/style.css";
 import "./styles.css";
+import "./langpicker.css";
 import { mountShowcase } from "./components/Showcase";
 
 const root = document.getElementById("app");

@@ -4,8 +4,8 @@ import { loadChartDocs, type ChartDocs } from "../catalog/docs";
 import { defaultState } from "../catalog/meta";
 import { CHARTS, FAMILIES, chartById, type ChartEntry } from "../catalog/charts";
 import { demoReady, mountDemo, prepareDemo, type DemoHandle } from "../catalog/demos";
-import { DESIGNS, designHref } from "../data/designs";
-import { esc, tr, withLang, type Lang } from "../i18n";
+import { DESIGNS, designHref, designText } from "../data/designs";
+import { bilingual, esc, setMeta, tr, withLang, type Lang } from "../i18n";
 import { bindCopy, bindLangToggle, footerHtml, headerHtml } from "./shell";
 
 export interface ChartPage {
@@ -68,7 +68,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
   const L = (zh: string, en: string) => tr(lang, zh, en);
   const entry = chartById(new URLSearchParams(search).get("type")) ?? chartById("choropleth")!;
   const name = lang === "zh" ? entry.name.zh : entry.name.en;
-  document.title = `${name} · Superlight Map`;
+  setMeta(lang, `${name} · Superlight Map`, `${name}: ${lang === "zh" ? entry.summary.zh : entry.summary.en} ${L("实时演示、参数、完整代码、数据格式和设计说明。", "Live demo, controls, complete code, data format and design notes.")}`);
   let cancelled = false;
   const page: ChartPage = {
     entry,
@@ -83,9 +83,9 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
   // The detail docs (API notes, example template) are a per-group chunk: show the title while they load.
   root.innerHTML = `
     ${headerHtml(base, lang, "chart")}
-    <main class="c-main">
-      <header class="c-head"><h1>${esc(name)} <span>${esc(lang === "zh" ? entry.name.en : entry.name.zh)}</span></h1><p>${esc(lang === "zh" ? entry.summary.zh : entry.summary.en)}</p></header>
-      <p class="c-note" role="status" data-loading>${L("正在加载说明和示例……", "Loading notes and example…")}</p>
+    <main id="main" class="c-main">
+      <header class="c-head"><h1>${esc(name)}${lang === "zh" ? ` <span>${esc(entry.name.en)}</span>` : ""}</h1><p>${esc(lang === "zh" ? entry.summary.zh : entry.summary.en)}</p></header>
+      <p class="c-note" role="status" data-loading>${L("正在加载说明与示例…", "Loading notes and example…")}</p>
     </main>
     ${footerHtml(lang)}`;
   const docs = entry.status === "available" ? loadChartDocs(entry.id) : Promise.resolve(null);
@@ -96,7 +96,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
     (err: unknown) => {
       if (cancelled) return;
       const msg = root.querySelector<HTMLElement>("[data-loading]");
-      if (msg) msg.textContent = L(`说明加载失败（${String(err)}），请检查网络后刷新页面。`, `Could not load the notes (${String(err)}). Check the connection and reload.`);
+      if (msg) msg.textContent = L(`说明加载失败（${String(err)}）。请检查网络后刷新页面。`, `Couldn't load the notes (${String(err)}). Check your connection and reload.`);
       throw err;
     },
   );
@@ -105,6 +105,7 @@ export function mountChartPage(root: HTMLElement, lang: Lang, base: string = imp
 
 function renderChartPage(root: HTMLElement, lang: Lang, base: string, search: string, entry: ChartEntry, docs: ChartDocs | null, page: ChartPage): void {
   const L = (zh: string, en: string) => tr(lang, zh, en);
+  const H = (zh: string, en: string) => bilingual(lang, zh, en);
   const fam = FAMILIES.find((f) => f.id === entry.family)!;
   const api = docs?.api;
   const available = entry.status === "available" && Boolean(api);
@@ -115,24 +116,24 @@ function renderChartPage(root: HTMLElement, lang: Lang, base: string, search: st
 
   const specTable = `
     <dl class="c-spec">
-      <div><dt>${L("表达什么", "What it shows")}</dt><dd>${esc(lang === "zh" ? entry.summary.zh : entry.summary.en)}</dd></div>
-      <div><dt>${L("典型数据", "Typical data")}</dt><dd><code>${esc(entry.dataShape)}</code></dd></div>
-      <div><dt>${L("示例用途", "Example use")}</dt><dd>${esc(entry.example)}</dd></div>
-      <div><dt>${L("设计要点", "Design rules")}</dt><dd>${esc(entry.design)}</dd></div>
+      <div><dt>${L("它回答什么", "What it shows")}</dt><dd>${esc(lang === "zh" ? entry.summary.zh : entry.summary.en)}</dd></div>
+      <div><dt>${L("数据形状", "Data shape")}</dt><dd><code>${esc(lang === "zh" ? entry.dataShape : entry.dataShapeEn)}</code></dd></div>
+      <div><dt>${L("典型场景", "Typical use")}</dt><dd>${esc(lang === "zh" ? entry.example : entry.exampleEn)}</dd></div>
+      <div><dt>${L("设计要点", "Design notes")}</dt><dd>${esc(lang === "zh" ? entry.design : entry.designEn)}</dd></div>
       <div><dt>${L("难度 · 优先级 · 里程碑", "Difficulty · priority · milestone")}</dt><dd>${DIFF[entry.difficulty][lang === "zh" ? 0 : 1]} · ${entry.priority} · ${entry.milestone}</dd></div>
-      <div><dt>${L("渲染引擎", "Engines")}</dt><dd>${entry.engines.length ? entry.engines.map((e) => `<code>${e}</code>`).join(" ") : L("待定", "TBD")}</dd></div>
+      <div><dt>${L("渲染引擎", "Rendering engines")}</dt><dd>${entry.engines.length ? entry.engines.map((e) => `<code>${e}</code>`).join(" ") : L("待定", "To be decided")}</dd></div>
     </dl>`;
 
   root.innerHTML = `
     ${headerHtml(base, lang, "chart")}
-    <main class="c-main">
+    <main id="main" class="c-main">
       <nav class="c-crumbs" aria-label="${L("位置", "Breadcrumb")}">
         <a href="${withLang(`${base}#gallery`, lang)}">${L("图库", "Gallery")}</a> ›
         <a href="${withLang(`${base}family.html?id=${fam.id}`, lang)}">${esc(lang === "zh" ? fam.zh : fam.en)}</a> ›
         <span aria-current="page">${esc(name)}</span>
       </nav>
       <header class="c-head">
-        <h1>${esc(name)} <span>${esc(altName)}</span></h1>
+        <h1>${esc(name)}${lang === "zh" ? ` <span>${esc(altName)}</span>` : ""}</h1>
         <p>${esc(lang === "zh" ? entry.summary.zh : entry.summary.en)}</p>
         <ul class="h-card__meta">
           <li class="h-tag h-tag--${entry.status}">${available ? L("可用", "Available") : L("规划中", "Planned")}</li>
@@ -166,7 +167,7 @@ function renderChartPage(root: HTMLElement, lang: Lang, base: string, search: st
           <button role="tab" id="tab-design" aria-controls="panel-design" aria-selected="false" tabindex="-1">${L("设计说明", "Design")}</button>
         </div>
         <div role="tabpanel" id="panel-code" aria-labelledby="tab-code">
-          <p class="c-note">${L("完整、可单独运行的示例：所有选项写明，数据内联，随上面的参数实时更新。适合直接交给 AI 修改。", "A complete, standalone example: every option spelled out, inline data, updated live from the controls. Ready to hand to an AI.")}</p>
+          <p class="c-note">${L("完整、能单独运行的示例：选项全部写明，数据内联，随上方参数实时更新，可以直接交给 AI 修改。", "A complete, standalone example with every option spelled out and the data inline. It updates live as you change the controls, so you can hand it straight to an AI.")}</p>
           <div class="c-code"><pre><code id="code">${esc(docs!.example({ ...state, uiLang: lang }))}</code></pre><button type="button" class="s-copy" data-copy-target="code">${L("复制", "Copy")}</button></div>
         </div>
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data" hidden>
@@ -185,22 +186,22 @@ function renderChartPage(root: HTMLElement, lang: Lang, base: string, search: st
       ${
         entry.id === "flows"
           ? `<section class="s-section c-designs" aria-labelledby="designs-title">
-          <div class="s-section__head"><h2 id="designs-title">${L("12 种流向设计组合", "12 flow design combinations")} <span>Designs</span></h2>
-          <p>${L("底图 × 连线样式 × 配色的精选组合。点开进入流向工作台（原 map.html），预设好这一组。", "Curated basemap × line style × palette combinations. Each opens the flow workbench (the former map.html) preset to it.")}</p></div>
-          <ul class="c-design-list">${DESIGNS.map((d) => `<li><a href="${withLang(designHref(d, base), lang)}">${esc(d.name)}</a><span>${esc(d.description)}</span></li>`).join("")}</ul>
+          <div class="s-section__head"><h2 id="designs-title">${H("12 种流向设计组合", "12 flow design combinations")}</h2>
+          <p>${L("底图 × 连线样式 × 配色的精选搭配。点开会进入流向工作台（即原 map.html），并已预设好这一组。", "Curated pairings of basemap, line style and palette. Each opens the flow workbench (formerly map.html) with that look already set.")}</p></div>
+          <ul class="c-design-list">${DESIGNS.map((d) => { const t = designText(d, lang); return `<li><a href="${withLang(designHref(d, base), lang)}">${esc(t.name)}</a><span>${esc(t.description)}</span></li>`; }).join("")}</ul>
         </section>`
           : ""
       }`
           : `
       <section class="c-planned">
-        <p class="c-planned__badge">${L(`规划中 · ${entry.milestone}，暂无演示`, `Planned · ${entry.milestone}, no demo yet`)}</p>
+        <p class="c-planned__badge">${L(`规划中 · ${entry.milestone} · 暂无演示`, `Planned · ${entry.milestone} · no demo yet`)}</p>
         ${specTable}
-        <p class="c-note">${L("规划中的图型先公开规格：数据形状、视觉规则和排期。等它可用时，这里会换成实时演示和完整代码。需要它？在 GitHub 提 issue。", "Planned charts publish their spec first: data shape, visual rules, milestone. When it ships, this page gets a live demo and complete code. Need it sooner? Open a GitHub issue.")}</p>
+        <p class="c-note">${L("规划中的图型先公开规格：数据形状、视觉规则和排期。等它上线，这里会换成实时演示和完整代码。急着要？在 GitHub 提个 issue。", "Planned charts publish their spec first: data shape, visual rules and milestone. When this one ships, the page gets a live demo and complete code. Need it sooner? Open a GitHub issue.")}</p>
       </section>`
       }
       ${
         famSiblings.length
-          ? `<section class="c-family"><h2>${L("同族图型", "Same family")}: ${esc(lang === "zh" ? fam.zh : fam.en)}</h2><ul>${famSiblings
+          ? `<section class="c-family"><h2>${L("同族图型", "More in this family")}: ${esc(lang === "zh" ? fam.zh : fam.en)}</h2><ul>${famSiblings
               .map((c) => `<li><a href="${withLang(`${base}chart.html?type=${c.id}`, lang)}">${esc(lang === "zh" ? c.name.zh : c.name.en)}</a> <span class="h-tag h-tag--${c.status}">${c.status === "available" ? L("可用", "Available") : L("规划中", "Planned")}</span></li>`)
               .join("")}</ul></section>`
           : ""

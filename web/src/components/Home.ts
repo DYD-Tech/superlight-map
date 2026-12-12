@@ -4,7 +4,7 @@ import { HOME_EXAMPLE, defaultState, hasChartApi } from "../catalog/meta";
 import { CHARTS, FAMILIES, GLYPH, type ChartEntry } from "../catalog/charts";
 import { demoLayers } from "../catalog/demos";
 import { card, paintThumb } from "./cards";
-import { esc, tr, withLang, type Lang } from "../i18n";
+import { bilingual, esc, setMeta, tr, withLang, type Lang } from "../i18n";
 import { REPO, SCHOLARNET, bindCopy, bindLangToggle, footerHtml, headerHtml } from "./shell";
 
 export interface HomeFilters {
@@ -53,6 +53,16 @@ export function mountHome(root: HTMLElement, lang: Lang, base: string = import.m
   const available = CHARTS.filter((c) => c.status === "available");
   const planned = CHARTS.length - available.length;
   const example = HOME_EXAMPLE[lang];
+  const H = (zh: string, en: string) => bilingual(lang, zh, en);
+  const families = FAMILIES.length;
+  setMeta(
+    lang,
+    L("Superlight Map · 地图可视化设计库", "Superlight Map · Map visualization design library"),
+    L(
+      `Superlight Map 是离线运行的地图可视化设计库：${CHARTS.length} 种图型，一套配色、图例与动效。挑一张图，复制完整代码，直接用。`,
+      `Superlight Map is an offline map visualization design library: ${CHARTS.length} chart types sharing one set of colours, legends and motion. Pick a chart, copy the complete code, ship it.`,
+    ),
+  );
   const familyChips = [
     `<button type="button" class="h-chip" data-family="all">${L("全部", "All")} <b>${CHARTS.length}</b></button>`,
     ...FAMILIES.map((fam) => {
@@ -64,30 +74,31 @@ export function mountHome(root: HTMLElement, lang: Lang, base: string = import.m
   const milestones = ["M1", "M2", "M3", "M4"].map((m) => {
     const list = CHARTS.filter((c) => c.milestone === m);
     const done = list.filter((c) => c.status === "available").length;
-    const label = { M1: L("地基与学术站点必备", "Foundation & P0"), M2: L("密度、时间与联动", "Density, time, linking"), M3: L("流向、比较与投影", "Flows, comparison, projections"), M4: L("空间与三维（按需）", "Spatial & 3D (on demand)") }[m]!;
+    const label = { M1: L("地基与学术必备", "Foundations and the essentials"), M2: L("密度、时间与联动", "Density, time and linking"), M3: L("流向、比较与投影", "Flows, comparison and projections"), M4: L("空间与三维", "Space and 3D") }[m]!;
     return `<li><b>${m}</b><span>${esc(label)}</span><em>${done}/${list.length}</em><i style="--p:${list.length ? done / list.length : 0}"></i></li>`;
   });
 
   root.innerHTML = `
     ${headerHtml(base, lang, "home")}
-    <main>
+    <main id="main">
       <section class="h-hero">
         <div class="h-hero__copy">
-          <p class="h-kicker">${L("地图可视化设计库 · Map visualization library", "Map visualization design library")}</p>
-          <h1>${L("世界地图上的一切，都值得好好画", "Everything on a world map deserves to be drawn well")}</h1>
+          <p class="h-kicker">${L("地图可视化设计库", "Map visualization design library")}</p>
+          <h1>${lang === "zh" ? '<span class="h-nb">世界地图上的一切，</span><span class="h-nb">都值得好好画</span>' : "Everything on a world map deserves to be drawn well"}</h1>
           <p class="h-lede">${L(
-            "Superlight Map 是一套离线运行的地图可视化设计库。圆点、分级着色、热力、流向、轨迹、随时间变化的网络，每一种图都先设计好，配色、图例、动效和无障碍保持一致。找到你要的那张，拿走代码。",
-            "Superlight Map is an offline map visualization design library. Dots, choropleths, heatmaps, flows, tracks and networks that change over time: every chart is designed first, with consistent colour, legends, motion and accessibility. Find the one you need and take the code.",
+            `${CHARTS.length} 种地图图型，同一套设计语言。配色、图例、动效和无障碍都已调好，完全离线运行，不请求任何在线瓦片。挑一张合适的图，复制代码，直接用。`,
+            `${CHARTS.length} map chart types, one design language. Colour, legends, motion and accessibility are already tuned, everything runs offline and no online tiles are requested. Pick a chart, copy the code, ship it.`,
           )}</p>
           <ul class="h-facts">
-            <li><b>${available.length}</b> ${L("种可用", "available")}</li>
-            <li><b>${planned}</b> ${L("种规划中", "planned")}</li>
-            <li><b>${THEME_OPTIONS.length}</b> ${L("套主题（全息、夜幕、素纸）", "themes (hologram, nightfall, paper)")}</li>
-            <li>${L("不请求在线瓦片", "No online tiles")}</li>
+            <li><b>${available.length}</b> ${L("种图型可用", "chart types ready")}</li>
+            ${planned > 0 ? `<li><b>${planned}</b> ${L("种规划中", "planned")}</li>` : ""}
+            <li><b>${families}</b> ${L("个图型族", "families")}</li>
+            <li><b>${THEME_OPTIONS.length}</b> ${L("套主题：全息、夜幕、素纸", "themes: Hologram, Nightfall, Paper")}</li>
+            <li>${L("完全离线", "Fully offline")}</li>
           </ul>
           <div class="h-cta">
             <a class="s-btn s-btn--primary" href="#gallery">${L("浏览图库", "Browse the gallery")}</a>
-            <button type="button" class="s-btn" data-copy-target="hero-code">${L("复制第一段代码", "Copy the first example")}</button>
+            <button type="button" class="s-btn" data-copy-target="hero-code">${L("复制第一个示例", "Copy the first example")}</button>
           </div>
         </div>
         <figure class="h-hero__visual">
@@ -101,39 +112,39 @@ export function mountHome(root: HTMLElement, lang: Lang, base: string = import.m
 
       <section class="s-section" id="gallery" aria-labelledby="gallery-title">
         <div class="s-section__head">
-          <h2 id="gallery-title">${L("图库", "Gallery")} <span>${L("Gallery", "图库")}</span></h2>
+          <h2 id="gallery-title">${H("图库", "Gallery")}</h2>
           <p>${L(
-            "每一种规划中的地图图型都在这里。可用的卡片是实时渲染的静态缩略图（still 引擎，不挂 Leaflet）；规划中的卡片点开是它的规格：数据形状、设计要点和排期，没有假演示。",
-            "Every chart type in the plan is here. Available cards are live still thumbnails (the still engine, no Leaflet); planned cards open their spec: data shape, design rules and milestone, with no fake demo.",
+            `每种图型都有一张实时渲染的缩略图（still 引擎，不加载 Leaflet）。点开卡片，查看参数、完整代码、数据格式和设计说明。${planned > 0 ? "规划中的图型只公开规格，不放假演示。" : ""}`,
+            `Every chart type has a live thumbnail (the still engine, no Leaflet). Open a card for its controls, complete code, data format and design notes.${planned > 0 ? " Planned types publish their spec only, never a fake demo." : ""}`,
           )}</p>
         </div>
         <div class="h-filters" role="group" aria-label="${L("筛选", "Filters")}">
-          <div class="h-seg" data-filter="status" role="radiogroup" aria-label="${L("状态", "Status")}">
+          <div class="h-seg" data-filter="status" role="radiogroup" aria-label="${L("状态", "Status")}"${planned > 0 ? "" : " hidden"}>
             <button type="button" role="radio" data-value="all">${L("全部", "All")}</button>
             <button type="button" role="radio" data-value="available">${L("可用", "Available")}</button>
             <button type="button" role="radio" data-value="planned">${L("规划中", "Planned")}</button>
           </div>
-          <label class="h-search"><span>${L("搜索", "Search")}</span><input type="search" data-filter="q" placeholder="${L("例如：热力、choropleth", "e.g. heatmap, 分级")}" /></label>
+          <label class="h-search"><span>${L("搜索", "Search")}</span><input type="search" data-filter="q" placeholder="${L("例如：热力、流向、choropleth", "e.g. heatmap, flow, Voronoi")}" /></label>
           <div class="h-seg" data-filter="theme" role="radiogroup" aria-label="${L("预览主题", "Preview theme")}">
             ${THEME_OPTIONS.map((t) => `<button type="button" role="radio" data-value="${t.value}">${esc(lang === "zh" ? t.label.zh : t.label.en)}</button>`).join("")}
           </div>
           <output class="h-count" data-count aria-live="polite"></output>
         </div>
-        <p class="h-famlink"><a href="${withLang(`${base}family.html`, lang)}">${L("按图型族浏览：每族要回答的问题和设计规则 →", "Browse by family: the question each answers and its design rules →")}</a></p>
+        <p class="h-famlink"><a href="${withLang(`${base}family.html`, lang)}">${L("按图型族浏览：每族回答什么问题，遵循哪些设计规则 →", "Browse by family: the question each answers and the rules it follows →")}</a></p>
         <ul class="h-grid">${CHARTS.map((c) => card(c, base, lang)).join("")}</ul>
-        <p class="h-empty" data-empty hidden>${L("没有符合条件的图型。", "No chart types match.")}</p>
+        <p class="h-empty" data-empty hidden>${L("没有找到符合条件的图型，换个关键词试试。", "No chart types match. Try another keyword.")}</p>
       </section>
 
       <section class="s-section h-design" aria-labelledby="design-title">
         <div class="s-section__head">
-          <h2 id="design-title">${L("同一套设计语言", "One design language")} <span>Design system</span></h2>
+          <h2 id="design-title">${H("同一套设计语言", "One design language")}</h2>
           <p>${L(
-            "所有图型共用主题令牌和色带：同一张分级统计图在三个主题下各自调好；单色渐变、发散和分类三类色带在 OKLCH 里生成，并按深浅底色分别调整明度。",
-            "Every chart shares theme tokens and colour schemes: the same choropleth tuned for each of the three themes; sequential, diverging and categorical schemes are generated in OKLCH and toned for dark or light backgrounds.",
+            "所有图型共用同一组主题令牌和色带。同一张分级统计图，在三个主题下分别调过；单色渐变、发散和分类三类色带都在 OKLCH 空间生成，并按深色、浅色底分别校正明度。",
+            "Every chart shares one set of theme tokens and colour ramps. The same choropleth is tuned separately for each theme; sequential, diverging and categorical ramps are generated in OKLCH and corrected for dark and light backgrounds.",
           )}</p>
         </div>
         <div class="h-themes">
-          ${THEME_OPTIONS.map((t) => `<figure><canvas data-theme-still="${t.value}" aria-hidden="true"></canvas><figcaption>${esc(t.label.zh)} · ${esc(t.label.en)}</figcaption></figure>`).join("")}
+          ${THEME_OPTIONS.map((t) => `<figure><canvas data-theme-still="${t.value}" aria-hidden="true"></canvas><figcaption>${esc(lang === "zh" ? t.label.zh : t.label.en)}${lang === "zh" ? ` · ${esc(t.label.en)}` : ""}</figcaption></figure>`).join("")}
         </div>
         <ul class="h-ramps">
           ${SCHEMES.map((s) => {
@@ -147,15 +158,15 @@ export function mountHome(root: HTMLElement, lang: Lang, base: string = import.m
 
       <section class="s-section h-use" id="use" aria-labelledby="use-title">
         <div class="s-section__head">
-          <h2 id="use-title">${L("拿去用", "Take the code")} <span>Use</span></h2>
+          <h2 id="use-title">${H("拿去用", "Take the code")}</h2>
           <p>${L(
-            "图库是给 AI 看的样例集，API 给手写代码用。每个可用图型都有一段完整、可单独运行的示例：选项全部写明，不依赖默认值，数据内联。AI 代理可以直接读机器可读目录。",
-            "The gallery is a sample set for AI; the API is for hand-written code. Every available chart has a complete, standalone example with every option spelled out and inline data. AI agents can read the machine-readable catalogue directly.",
+            "图库是给 AI 参考的样例集，TypeScript API 留给手写代码。每个图型都附一段完整、能单独运行的示例：选项全部写明，数据内联，不靠默认值。AI 代理可以直接读机器可读的目录。",
+            "The gallery is reference material for AI; the TypeScript API is for code you write by hand. Every chart ships a complete, standalone example: options spelled out, data inline, nothing left to defaults. AI agents can read the machine-readable catalogue directly.",
           )}</p>
         </div>
         <div class="h-steps">
           <figure>
-            <figcaption>1 · ${L("获取并构建", "Get and build")}</figcaption>
+            <figcaption>1 · ${L("获取并构建", "Clone and build")}</figcaption>
             <pre><code id="install-code">git clone ${REPO}.git
 cd superlight-map
 pnpm install
@@ -163,25 +174,25 @@ pnpm build:pkg   # packages/superlight-map/dist</code></pre>
             <button type="button" class="s-copy" data-copy-target="install-code">${L("复制", "Copy")}</button>
           </figure>
           <figure>
-            <figcaption>2 · ${L("分级统计图的完整示例", "Complete choropleth example")}</figcaption>
+            <figcaption>2 · ${L("一个完整的分级统计图", "A complete choropleth")}</figcaption>
             <pre><code id="use-code">${esc(example)}</code></pre>
             <button type="button" class="s-copy" data-copy-target="use-code">${L("复制", "Copy")}</button>
           </figure>
         </div>
         <ul class="h-ai">
-          <li><a href="${base}catalog.json"><code>catalog.json</code></a> ${L("全部图型：状态、数据字段、选项、完整示例（JSON）", "every chart type: status, data fields, options, complete example (JSON)")}</li>
-          <li><a href="${base}llms.txt"><code>llms.txt</code></a> ${L("给大模型的入口说明和全部示例（纯文本）", "entry point for language models with every example (plain text)")}</li>
-          <li><a href="${withLang(`${base}cookbook.html`, lang)}">${L("示例集", "Cookbook")}</a> ${L("按任务组织的完整示例：学者地图、论文插图、Node 出图、联动列表等", "complete task recipes: scholar map, paper figure, Node images, linked list and more")}</li>
-          <li><a href="${withLang(`${base}map.html`, lang)}">${L("流向工作台", "Flow workbench")}</a> ${L("（原 map.html，旧链接继续可用）", "(the former map.html; old links still work)")}</li>
+          <li><a href="${base}catalog.json"><code>catalog.json</code></a> ${L("全部图型的状态、数据字段、选项和完整示例（JSON）", "status, data fields, options and a complete example for every chart (JSON)")}</li>
+          <li><a href="${base}llms.txt"><code>llms.txt</code></a> ${L("写给大模型的入口说明，附全部示例（纯文本）", "an entry point written for language models, with every example (plain text)")}</li>
+          <li><a href="${withLang(`${base}cookbook.html`, lang)}">${L("示例集", "Cookbook")}</a> ${L("按任务整理的完整示例：学者地图、论文插图、Node 出图、联动列表等", "complete recipes by task: scholar map, paper figure, Node images, linked list and more")}</li>
+          <li><a href="${withLang(`${base}map.html`, lang)}">${L("流向工作台", "Flow workbench")}</a> ${L("（即原来的 map.html，旧链接仍可访问）", "(formerly map.html; old links still work)")}</li>
         </ul>
       </section>
 
       <section class="s-section h-scholarnet" id="scholarnet" aria-labelledby="sn-title">
         <div class="s-section__head">
-          <h2 id="sn-title">${L("第一个项目：ScholarNet", "First project: ScholarNet")} <span>Showcase</span></h2>
+          <h2 id="sn-title">${H("第一个用户：ScholarNet", "The first user: ScholarNet")}</h2>
           <p>${L(
-            "ScholarNet 把一位学者的合作与引用网络画在世界地图上。全息、夜幕两套主题和七种连线样式最早为它设计；M1 的图型正好覆盖它现在需要的几张图。",
-            "ScholarNet maps a scholar's collaboration and citation network. The hologram and nightfall themes and the seven line styles were first designed for it; M1 covers the charts it needs today.",
+            "ScholarNet 把一位学者的合作与引用网络画在世界地图上。全息、夜幕两套主题和七种连线样式最初就是为它设计的，它现在需要的几张图，这里都有。",
+            "ScholarNet draws a scholar's collaboration and citation network on a world map. The Hologram and Nightfall themes and the seven line styles were designed for it first, and every chart it needs today is here.",
           )}</p>
         </div>
         <ul class="h-sn">
@@ -194,13 +205,13 @@ pnpm build:pkg   # packages/superlight-map/dist</code></pre>
             .map(([id, text]) => `<li><a href="${withLang(`${base}chart.html?type=${id}`, lang)}">${esc(text)}</a></li>`)
             .join("")}
         </ul>
-        <a class="s-btn" href="${SCHOLARNET}" rel="noopener">${L("看看 ScholarNet", "Visit ScholarNet")}</a>
+        <a class="s-btn" href="${SCHOLARNET}" rel="noopener">${L("访问 ScholarNet", "Visit ScholarNet")}</a>
       </section>
 
       <section class="s-section h-roadmap" aria-labelledby="rm-title">
         <div class="s-section__head">
-          <h2 id="rm-title">${L("路线图", "Roadmap")} <span>Roadmap</span></h2>
-          <p>${L("按里程碑统计“已可用 / 计划数”，由图型注册表生成。", "Available / planned per milestone, counted from the chart registry.")} <a href="${withLang(`${base}roadmap.html`, lang)}">${L("完整路线图 →", "Full roadmap →")}</a></p>
+          <h2 id="rm-title">${H("路线图", "Roadmap")}</h2>
+          <p>${L("每个里程碑已完成多少、计划多少，数字来自图型注册表。", "How many charts each milestone has delivered, counted from the chart registry.")} <a href="${withLang(`${base}roadmap.html`, lang)}">${L("完整路线图 →", "Full roadmap →")}</a></p>
         </div>
         <ol class="h-ms">${milestones.join("")}</ol>
       </section>
@@ -226,7 +237,7 @@ pnpm build:pkg   # packages/superlight-map/dist</code></pre>
       el.hidden = !ok;
       if (ok) shown++;
     }
-    countEl.textContent = L(`显示 ${shown} / ${CHARTS.length} 种`, `${shown} of ${CHARTS.length}`);
+    countEl.textContent = L(`显示 ${shown} / ${CHARTS.length} 种`, `Showing ${shown} of ${CHARTS.length}`);
     root.querySelector<HTMLElement>("[data-empty]")!.hidden = shown > 0;
     for (const btn of root.querySelectorAll<HTMLButtonElement>(".h-chip")) btn.setAttribute("aria-pressed", String(btn.dataset.family === f.family));
     for (const seg of root.querySelectorAll<HTMLElement>(".h-seg")) {
