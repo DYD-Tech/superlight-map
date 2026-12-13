@@ -38,8 +38,8 @@ export function headerHtml(base: string, lang: Lang, current: PageId): string {
         ${link(`${base}map.html`, L("流向工作台", "Flow workbench"), current === "map")}
         <a href="${base}catalog.json" title="${L("给 AI 读的机器可读图型目录", "The machine-readable catalogue, for AI")}">catalog.json</a>
         <a href="${REPO}" rel="noopener">GitHub</a>
-        ${langPickerHtml(lang)}
       </nav>
+      ${langPickerHtml(lang)}
     </header>`;
 }
 
@@ -61,6 +61,26 @@ export function footerHtml(lang: Lang): string {
 export function bindLangToggle(root: HTMLElement, lang: Lang, remount: (lang: Lang) => void): void {
   const picker = root.querySelector<HTMLDetailsElement>(".s-langpicker");
   if (!picker) return;
+  const menu = picker.querySelector<HTMLElement>(".s-langpicker__menu");
+  const placeMenu = () => {
+    if (!menu || !picker.open) return;
+    menu.style.left = "";
+    menu.style.right = "";
+    const margin = 8;
+    const pr = picker.getBoundingClientRect();
+    const mr = menu.getBoundingClientRect();
+    if (mr.left < margin) {
+      menu.style.left = "0";
+      menu.style.right = "auto";
+      const after = menu.getBoundingClientRect();
+      if (after.right > window.innerWidth - margin) {
+        menu.style.left = `${Math.max(margin, window.innerWidth - after.width - margin) - pr.left}px`;
+      }
+    } else if (mr.right > window.innerWidth - margin) {
+      menu.style.left = `${Math.max(margin, window.innerWidth - mr.width - margin) - pr.left}px`;
+      menu.style.right = "auto";
+    }
+  };
   const close = () => {
     picker.open = false;
   };
@@ -73,12 +93,15 @@ export function bindLangToggle(root: HTMLElement, lang: Lang, remount: (lang: La
       picker.querySelector("summary")?.focus();
     }
   };
+  picker.addEventListener("toggle", placeMenu);
+  window.addEventListener("resize", placeMenu);
   document.addEventListener("click", onDocClick);
   document.addEventListener("keydown", onKey);
   for (const button of picker.querySelectorAll<HTMLButtonElement>("[data-lang-set]")) {
     button.addEventListener("click", () => {
       const next = button.dataset.langSet as Lang;
       if (next === lang) return close();
+      window.removeEventListener("resize", placeMenu);
       document.removeEventListener("click", onDocClick);
       document.removeEventListener("keydown", onKey);
       setLang(next);

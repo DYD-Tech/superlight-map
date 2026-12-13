@@ -585,7 +585,17 @@ for (const path of ["chart.html?type=flows", "chart.html?type=choropleth", "char
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`mobile 390 ${path}: no horizontal overflow`, overflow <= 1, `${overflow}px`);
   ok(`mobile ${path}: no errors`, errors.length === 0, errors.join(" | "));
-  if (path !== "map.html") ok(`mobile ${path || "home"}: language picker inside the viewport`, await page.$eval(".s-langpicker summary", (s) => { const r = s.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width >= 32; }));
+  if (path !== "map.html") {
+    ok(`mobile ${path || "home"}: language picker inside the viewport`, await page.$eval(".s-langpicker summary", (s) => { const r = s.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width >= 32; }));
+    await page.click(".s-langpicker summary");
+    const menuInBounds = await page.$eval(".s-langpicker__menu", (m) => {
+      const r = m.getBoundingClientRect();
+      const btns = [...m.querySelectorAll("button")].map((b) => b.getBoundingClientRect());
+      return r.left >= 8 && r.right <= window.innerWidth - 8 && r.width >= 100 && btns.every((b) => b.left >= 8 && b.right <= window.innerWidth - 8);
+    });
+    ok(`mobile ${path || "home"}: opened language menu inside the viewport`, menuInBounds);
+    await page.click(".s-langpicker summary");
+  }
   await ctx.close();
   }
 }
